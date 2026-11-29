@@ -69,7 +69,7 @@ final class MediaUploadService
     }
 
     /** @return array{ok: bool, error?: string, file_path?: string, width?: int, height?: int, size?: int, mime?: string} */
-    public function process(array $file, int $branchId): array
+    public function process(array $file, int $ownerId, string $folder = 'branches'): array
     {
         if (!extension_loaded('gd') || !class_exists(\finfo::class)) {
             return ['ok' => false, 'error' => 'Server image processing requires PHP GD and Fileinfo.'];
@@ -120,7 +120,8 @@ final class MediaUploadService
         imagecopyresampled($target, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight);
         imagedestroy($source);
 
-        $relativeDir = 'media/branches/' . $branchId;
+        $folder = preg_replace('/[^a-z]/', '', strtolower($folder)) ?: 'branches';
+        $relativeDir = 'media/' . $folder . '/' . $ownerId;
         $absoluteDir = (defined('BULBULA_PUBLIC') ? BULBULA_PUBLIC : dirname(__DIR__, 2) . '/public_html') . '/' . $relativeDir;
         if (!is_dir($absoluteDir) && !@mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
             imagedestroy($target);

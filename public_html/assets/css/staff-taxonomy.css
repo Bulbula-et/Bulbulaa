@@ -534,3 +534,87 @@
   outline: 2px solid #d92d20;
   outline-offset: 2px;
 }
+
+/* The register scrolls horizontally, which would clip the Edit panel: the
+   menu module lifts an open panel to position:fixed (staff-listing-menu.js).
+   Wide screens do not scroll the card at all, so the panel can simply escape. */
+.b-tax-menu__panel.is-floating {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 120;
+}
+
+@media (min-width: 1100px) {
+  .b-tax-register,
+  .b-tax-table-wrap {
+    overflow: visible;
+  }
+
+  /* Keep the card's rounded corners without clipping the row menu. */
+  .b-tax-register__head {
+    border-radius: 12px 12px 0 0;
+  }
+
+  .b-tax-table thead th:first-child {
+    border-top-left-radius: 0;
+  }
+
+  .b-tax-table thead th:last-child {
+    border-top-right-radius: 0;
+  }
+
+  .b-tax-table tbody tr:last-child td:first-child {
+    border-bottom-left-radius: 12px;
+  }
+
+  .b-tax-table tbody tr:last-child td:last-child {
+    border-bottom-right-radius: 12px;
+  }
+}
+
+/* ---- Category cover image ------------------------------------------------ */
+.b-tax-thumb {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #e6e9ef;
+  background: #f4f6f9;
+}
+
+.b-tax-image {
+  display: grid;
+  gap: 7px;
+  padding: 8px;
+  border: 1px dashed #dde3ea;
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.b-tax-image__preview {
+  width: 100%;
+  height: 88px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #eef1f5;
+}
+
+.b-tax-image__hint {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #98a1b0;
+}
+
+.b-tax-image .b-input[type="file"] {
+  padding: 6px 7px;
+  font-size: 10.5px;
+}
+
+.b-tax-thumb--empty {
+  border-style: dashed;
+  border-color: #d5dbe4;
+  background: repeating-linear-gradient(45deg, #f4f6f9, #f4f6f9 3px, #eaeef4 3px, #eaeef4 6px);
+}

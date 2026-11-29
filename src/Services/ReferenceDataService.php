@@ -49,6 +49,42 @@ final class ReferenceDataService
     }
 
     /**
+     * Point a category at an uploaded cover image (or clear it with null).
+     * The public site falls back to the stock artwork only when this is empty.
+     */
+    public function setCategoryImage(int $categoryId, ?string $path, int $staffId): array
+    {
+        $before = $this->taxonomy->findById($categoryId);
+        if ($before === null) return ['ok' => false, 'error' => 'Category not found.'];
+
+        $path = $path !== null ? trim($path) : null;
+        if ($path === '') $path = null;
+        if ($path !== null && !str_starts_with($path, '/media/categories/')) {
+            return ['ok' => false, 'error' => 'The image path is not a category upload.'];
+        }
+
+        $previous = (string) ($before['image_path'] ?? '');
+        Database::execute('UPDATE categories SET image_path = :path, updated_at = CURRENT_TIMESTAMP WHERE id = :id', [':path' => $path, ':id' => $categoryId]);
+        if ($previous !== '' && $previous !== (string) $path) {
+            $this->removeCategoryFile($previous);
+        }
+        $this->audit->logStaffAction($staffId, $path === null ? 'CATEGORY_IMAGE_REMOVED' : 'CATEGORY_IMAGE_SET', 'category', $categoryId,
+            ['image_path' => $before['image_path'] ?? null], ['image_path' => $path]);
+        Cache::invalidateTags(['categories', 'branches']);
+
+        return ['ok' => true, 'image_path' => $path];
+    }
+
+    /** Deletes a replaced category image, but only from our own upload directory. */
+    private function removeCategoryFile(string $path): void
+    {
+        if (!preg_match('#^/media/categories/[1-9][0-9]*/[a-f0-9]{32}\.jpg$#', $path)) return;
+        $root = defined('BULBULA_PUBLIC') ? BULBULA_PUBLIC : dirname(__DIR__, 2) . '/public_html';
+        $file = $root . $path;
+        if (is_file($file)) @unlink($file);
+    }
+
+    /**
      * Removes a category or subcategory. Refused while anything still references it:
      * subcategories, listings (primary or secondary category) and sponsored campaigns.
      */

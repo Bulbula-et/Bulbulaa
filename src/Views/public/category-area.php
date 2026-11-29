@@ -26,7 +26,7 @@ $bannerImg = View::asset('img/cards/hero-brokers.jpg');
 if ($mode === 'category' && $category) {
     $headingEn = $category['name_en'] . ' in Bole Bulbula';
     $subtext   = (string) ($category['description_en'] ?? 'Verified local branches in Bole Bulbula.');
-    $bannerImg = View::categoryImage((string) ($category['slug'] ?? ''));
+    $bannerImg = View::categoryImageFor($category);
 } elseif ($mode === 'area' && $area) {
     $headingEn = $area['name_en'];
     $subtext   = 'Verified listings — property, vehicles, land and more — in ' . $area['name_en'] . '.';
@@ -34,7 +34,7 @@ if ($mode === 'category' && $category) {
 } elseif ($mode === 'area_category' && $area && $category) {
     $headingEn = $category['name_en'] . ' in ' . $area['name_en'];
     $subtext   = 'Staff-verified ' . strtolower((string) $category['name_en']) . ' serving ' . $area['name_en'] . ', Bole Bulbula.';
-    $bannerImg = View::categoryImage((string) ($category['slug'] ?? ''));
+    $bannerImg = View::categoryImageFor($category);
 }
 ?>
 
