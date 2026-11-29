@@ -66,7 +66,7 @@ $hasFilters = array_filter(
     <span class="b-lst-onboard__pill">QC before publication</span>
   </summary>
 
-  <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-dirty-warning="Discard this listing? Your details have not been saved.">
+  <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-busy-label="Recording listing…" data-dirty-warning="Discard this listing? Your details have not been saved.">
     <?= Csrf::field() ?>
 
     <?php if ($listingError !== ''): ?>
@@ -382,6 +382,10 @@ $hasFilters = array_filter(
           </td>
 
           <td class="b-lst-actions-cell">
+            <a class="b-lst-edit-btn" href="/staff/listings/<?= $branchId ?>/edit" title="Edit this listing">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg>
+              <span>Edit</span>
+            </a>
             <details class="b-lst-menu">
               <summary>
                 <span>Actions</span>
@@ -389,6 +393,10 @@ $hasFilters = array_filter(
               </summary>
 
               <div class="b-lst-menu__panel">
+                <a class="b-lst-menu__link" href="/staff/listings/<?= $branchId ?>/edit">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg>
+                  Edit listing
+                </a>
                 <a class="b-lst-menu__link" href="/staff/listings/<?= $branchId ?>/history">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
                   Open record
@@ -469,19 +477,6 @@ $hasFilters = array_filter(
                     </form>
                   </details>
                 <?php endif; ?>
-
-                <details class="b-lst-menu__item">
-                  <summary>Correct details</summary>
-                  <form action="/staff/listings/<?= $branchId ?>/update" method="POST">
-                    <?= Csrf::field() ?>
-                    <label><span>Broker name <em>optional</em></span><input type="text" name="business_name_en" value="<?= View::e((string) $br['business_name_en']) ?>" class="b-input" maxlength="180"></label>
-                    <label><span>Summary</span><input type="text" name="brand_summary_en" value="<?= View::e((string) ($br['brand_summary_en'] ?? '')) ?>" class="b-input" maxlength="500"></label>
-                    <label><span>Address <em>optional</em></span><input type="text" name="address_line_en" value="<?= View::e((string) ($br['address_line_en'] ?? '')) ?>" class="b-input" maxlength="300"></label>
-                    <label><span>Phone</span><input type="text" name="phone_primary" value="<?= View::e((string) ($br['phone_primary'] ?? '')) ?>" class="b-input" maxlength="40"></label>
-                    <p class="b-lst-menu__hint">Correcting a live listing removes it from discovery until QC passes again.</p>
-                    <button type="submit" class="b-btn b-btn--outline b-btn--sm">Save correction</button>
-                  </form>
-                </details>
 
                 <details class="b-lst-menu__item">
                   <summary>Publication status</summary>

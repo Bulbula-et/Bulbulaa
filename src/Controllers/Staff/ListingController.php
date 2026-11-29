@@ -155,18 +155,70 @@ final class ListingController
         return Response::redirect('/staff/listings');
     }
 
+    /** The edit screen: every fact of one listing on a single page. */
+    public function edit(Request $request): Response
+    {
+        $branchId = (int) $request->param('branch_id', 0);
+        $branch = $this->branchRepo->findByIdForStaff($branchId);
+        if ($branch === null) {
+            return Response::html(View::renderStandaloneError(404, 'Listing Not Found', 'That listing record does not exist.'), 404);
+        }
+
+        // A rejected save is handed back with everything the operator typed.
+        $oldEdit = (array) Session::get('_old_listing_edit', []);
+        $oldBranch = (int) Session::get('_listing_edit_branch', 0);
+        Session::forget('_old_listing_edit');
+        Session::forget('_listing_edit_branch');
+        if ($oldBranch !== $branchId) $oldEdit = [];
+        $editError = (string) Session::get('_listing_edit_error', '');
+        Session::forget('_listing_edit_error');
+
+        $html = View::render('staff/listing-edit', [
+            'pageTitle'    => 'Edit listing',
+            'activeNav'    => 'listings',
+            'staff'        => $this->staffAuth->currentStaff(),
+            'branch'       => $branch,
+            'categories'   => $this->taxonomyRepo->getFullTree(false),
+            'areas'        => $this->areaRepo->listAll(false),
+            'oldEdit'      => $oldEdit,
+            'editError'    => $editError,
+            'sharedBroker' => $this->branchRepo->countForBusiness((int) $branch['business_id']) > 1,
+        ], 'staff');
+
+        return Response::html($html);
+    }
+
     public function update(Request $request): Response
     {
+        $branchId = (int) $request->param('branch_id', 0);
+        $editUrl = '/staff/listings/' . $branchId . '/edit';
         if (!Csrf::verify((string) $request->input('_csrf', ''))) {
-            Session::flash('error', 'Security token expired.');
-            return Response::redirect('/staff/listings');
+            Session::flash('error', 'Security token expired. Try the save again.');
+            return Response::redirect($branchId > 0 ? $editUrl : '/staff/listings');
         }
+
         $staff = $this->staffAuth->currentStaff();
-        $result = $this->lifecycle->updateVerifiedDetails((int)$request->param('branch_id', 0), (array)$request->input(), (int)($staff['id'] ?? 0));
-        if (!$result['ok']) Session::flash('error', (string)$result['error']);
-        elseif (!empty($result['reverification_required'])) Session::flash('success', 'Correction saved. The listing was removed from public discovery and returned to quality control.');
-        else Session::flash('success', 'Draft listing details updated.');
-        return Response::redirect('/staff/listings');
+        $input = (array) $request->input();
+        $result = $this->lifecycle->updateListingDetails($branchId, $input, (int) ($staff['id'] ?? 0));
+
+        if (!$result['ok']) {
+            // Never throw away an edit: send it back to the form it came from.
+            unset($input['_csrf']);
+            Session::set('_old_listing_edit', $input);
+            Session::set('_listing_edit_branch', $branchId);
+            Session::set('_listing_edit_error', (string) $result['error']);
+            Session::flash('error', (string) $result['error']);
+            return Response::redirect($editUrl);
+        }
+
+        if (empty($result['changed'])) {
+            Session::flash('success', 'Nothing to save — the details are unchanged.');
+        } elseif (!empty($result['reverification_required'])) {
+            Session::flash('success', 'Changes saved. The listing was removed from public discovery and returned to quality control.');
+        } else {
+            Session::flash('success', 'Listing details saved.');
+        }
+        return Response::redirect($editUrl);
     }
 
     public function lifecycle(Request $request): Response

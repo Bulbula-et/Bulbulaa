@@ -28,7 +28,10 @@ $state    = AvailabilityStatus::tryFrom((string) ($branch['availability_status']
     <div style="text-align:right;">
       <div class="b-tabular" style="font-size:1.3rem;font-weight:800;"><?= View::e($price->display()) ?></div>
       <div><span class="b-badge"><?= View::e($offer->label()) ?></span> <span class="b-badge b-badge--blue"><?= View::e($state->label()) ?></span></div>
-      <div style="margin-top:.4rem;"><a class="b-btn b-btn--outline b-btn--sm" href="/staff/listings">Back to listings</a></div>
+      <div style="margin-top:.4rem;display:flex;gap:.4rem;justify-content:flex-end;flex-wrap:wrap;">
+        <a class="b-btn b-btn--primary b-btn--sm" href="/staff/listings/<?= (int) ($branch['branch_id'] ?? 0) ?>/edit">Edit listing</a>
+        <a class="b-btn b-btn--outline b-btn--sm" href="/staff/listings">Back to listings</a>
+      </div>
     </div>
   </header>
 

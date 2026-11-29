@@ -101,6 +101,7 @@ return [
     ['POST', '/staff/gates/toggle',                  ['Staff\DashboardController', 'toggleGate'], ['access' => 'administrator']],      // D-31..D-45 Readiness Gate toggle
     ['GET',  '/staff/listings',                      ['Staff\ListingController', 'index'], ['access' => 'authenticated']],             // C-19, C-20 Business & Branch directory
     ['POST', '/staff/listings/create',               ['Staff\ListingController', 'create'], ['access' => 'authenticated']],            // C-19 Create prospect/draft + Permission
+    ['GET',  '/staff/listings/{branch_id}/edit',     ['Staff\ListingController', 'edit'], ['access' => 'authenticated']],              // C-20 Full listing edit screen
     ['POST', '/staff/listings/{branch_id}/update',   ['Staff\ListingController', 'update'], ['access' => 'authenticated']],            // C-20 Edit Business/Branch attributes
     ['POST', '/staff/listings/{branch_id}/lifecycle',['Staff\ListingController', 'lifecycle'], ['access' => 'authenticated']],         // C-20 Audited close/unpublish/reopen workflow
     ['POST', '/staff/listings/{branch_id}/inventory',['Staff\ListingController', 'changeInventory'], ['access' => 'authenticated']],   // Reserve / sell / rent / withdraw / re-open (records retained)
