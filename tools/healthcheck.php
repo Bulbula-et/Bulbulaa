@@ -129,6 +129,7 @@ if ($pdo !== null) {
 
     foreach ([
         ['categories', 'listing_profile'],
+        ['categories', 'image_path'],
         ['branches', 'offer_type'],
         ['branches', 'price_amount'],
         ['branches', 'availability_status'],

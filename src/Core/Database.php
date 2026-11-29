@@ -72,6 +72,40 @@ final class Database
         return self::$pdo;
     }
 
+    /**
+     * True only when the live schema really has the column. Code can ship ahead
+     * of a migration (shared hosting is not always upgraded in the same breath
+     * as the files), so anything that names a fresh column asks first instead of
+     * turning the whole page into "Something went wrong".
+     */
+    public static function columnExists(string $table, string $column): bool
+    {
+        static $memo = [];
+        $table  = (string) preg_replace('/[^A-Za-z0-9_]/', '', $table);
+        $column = (string) preg_replace('/[^A-Za-z0-9_]/', '', $column);
+        if ($table === '' || $column === '') return false;
+        $key = strtolower($table) . '.' . strtolower($column);
+        if (array_key_exists($key, $memo)) return $memo[$key];
+
+        try {
+            $connection = self::connection();
+            if ((string) $connection->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+                foreach (self::fetchAll('PRAGMA table_info(' . $table . ')') as $row) {
+                    if (strcasecmp((string) ($row['name'] ?? ''), $column) === 0) return $memo[$key] = true;
+                }
+                return $memo[$key] = false;
+            }
+            // SHOW is issued directly (not as a prepared statement) and the
+            // identifier is whitelisted above, so nothing user-supplied is
+            // concatenated here.
+            $found = $connection->query('SHOW COLUMNS FROM `' . $table . '` LIKE ' . $connection->quote($column))->fetchColumn();
+            return $memo[$key] = $found !== false && $found !== null;
+        } catch (\Throwable $e) {
+            // Introspection must never be the reason a page fails.
+            return $memo[$key] = false;
+        }
+    }
+
     public static function fetchAll(string $sql, array $params = []): array
     {
         $stmt = self::connection()->prepare($sql);
