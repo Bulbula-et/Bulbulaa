@@ -56,6 +56,16 @@ final class Logger
             'line' => $exception->getLine(),
             'trace' => $trace,
         ];
+
+        // Database failures are hashed above, which hides the one detail that
+        // identifies them: the SQLSTATE and driver error number. Those are
+        // numeric codes, never data, so they are safe to record in clear
+        // (1146 = missing table, 1054 = unknown column, 1045 = access denied).
+        if ($exception instanceof \PDOException) {
+            $info = $exception->errorInfo ?? null;
+            $context['exception']['sqlstate']    = is_array($info) ? (string) ($info[0] ?? '') : '';
+            $context['exception']['driver_code'] = is_array($info) && isset($info[1]) ? (int) $info[1] : 0;
+        }
         self::error('Unhandled application exception', $context);
     }
 
