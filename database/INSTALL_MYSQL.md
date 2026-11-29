@@ -1,0 +1,116 @@
+# Installing Bulbula on MySQL / MariaDB (cPanel + phpMyAdmin)
+
+This replaces the two mistakes that produced the `#1064 … near '<?php'` error:
+
+1. **`database/migrations/*.php` are PHP programs, not SQL.** phpMyAdmin cannot run them.
+   The only SQL file you import is `database/schema_v1_mysql.sql` (and, optionally,
+   `database/seeds/seed_v1_pilot.sql`).
+2. **The database you currently have is an older prototype**, not this schema. Its tables
+   share names with the real ones but have different columns (`branches.label`,
+   `branches.status`, `categories.name`, `permission_records`, `audit_entries`, …).
+   It holds no business data — only 16 rows in a `migrations` bookkeeping table.
+
+---
+
+## 0. Back up first
+
+phpMyAdmin → your database → **Export** → *Quick* → **Go**. Keep the `.sql` file.
+
+## 1. Start from a clean schema
+
+**Option A — new database (recommended, non-destructive)**
+
+cPanel → **MySQL® Databases** → create e.g. `arkeonet_bulbula` → create a user → **Add User to Database** with *All Privileges*.
+
+**Option B — reuse the current database**
+
+phpMyAdmin → select `arkeonet_bulbulaet` → **SQL** tab → paste the contents of
+`database/reset_legacy_prototype.sql` → **Go**. It drops the 15 prototype tables only.
+
+## 2. Import the schema (the real SQL file)
+
+phpMyAdmin → select the database → **Import** tab → *Choose File* →
+`database/schema_v1_mysql.sql` → **Go**.
+
+That file is plain SQL: 26 tables, `CREATE TABLE IF NOT EXISTS`, foreign keys applied at the
+end. Expect “Import has been successfully finished, 26 queries executed”.
+
+## 3. Load the demo catalogue (optional)
+
+Import `database/seeds/seed_v1_pilot.sql` the same way — 3 brokers, 10 listings
+(including one **SOLD** and one **RENTED** record), QC rows, timeline, one sponsored campaign.
+
+Skip this on a real launch; add real listings from the staff console instead.
+
+## 4. Point the app at the database
+
+Create `config/env.local.json` on the server (never committed) and override only what differs:
+
+```json
+{
+  "app": {
+    "env": "production",
+    "debug": false,
+    "url": "https://your-domain.example",
+    "secret_key": "<64 random characters>"
+  },
+  "database": {
+    "driver": "mysql",
+    "host": "localhost",
+    "port": 3306,
+    "database": "arkeonet_bulbula",
+    "username": "arkeonet_bulbula",
+    "password": "<db password>",
+    "charset": "utf8mb4"
+  }
+}
+```
+
+`database.driver` must be `mysql`; the SQLite fallback is only for the local preview.
+
+## 5. Record migration state (optional, needs CLI)
+
+Only if you have SSH/Terminal and `vendor/` present:
+
+```bash
+php database/migrate.php status     # every migration should say PENDING or APPLIED
+php database/migrate.php migrate
+```
+
+The migrations are guarded (`ADD COLUMN` only when missing, `CREATE TABLE IF NOT EXISTS`),
+so running them after importing the schema is safe and simply records the versions in
+`schema_migrations`. The running site does **not** read that table, so skipping this step
+does not break anything.
+
+## 6. Verify
+
+Run in phpMyAdmin → **SQL**:
+
+```sql
+SELECT COUNT(*) AS tables_now
+FROM information_schema.tables
+WHERE table_schema = DATABASE();          -- expect 26 (27 once migrate ran)
+
+SHOW COLUMNS FROM branches LIKE 'availability_status';   -- must exist (VARCHAR)
+SHOW COLUMNS FROM categories LIKE 'listing_profile';     -- must exist (VARCHAR)
+SELECT COUNT(*) FROM listing_status_history;             -- 0 before seed, 13 after seed
+SELECT availability_status, COUNT(*) FROM branches GROUP BY 1;
+```
+
+Then open the site: the homepage should list apartments/villa/cars with prices,
+and `/search?offer_type=RENT` should filter to rentals.
+
+---
+
+## Why not just `php database/migrate.php migrate` on the old prototype?
+
+The migrations are additive; they assume the V1 base tables exist. Against the prototype
+they would add listing columns to the **wrong** `branches` table while `staff_users`,
+`verification_reviews`, `media_assets`, `system_gates`, etc. would still be missing — the
+app would fail on the first query. The base schema has to be correct first.
+
+## Why the seed file is safe to import on MariaDB 11.4
+
+Every literal in the seed matches its `ENUM(...)` definition (`OPERATOR`/`ADMINISTRATOR`,
+lifecycle status, `PUBLISHED`, `PASSED`, `GRANTED`, `ACTIVE`, `OPEN`). The whole seed was
+checked against the schema's enumerations before this file was added.

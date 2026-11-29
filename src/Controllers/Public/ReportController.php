@@ -54,7 +54,23 @@ final class ReportController
             return Response::redirect($returnTo);
         }
 
-        $rawCat = strtoupper((string) ($request->input('issue_category') ?? $request->input('issue_type', 'WRONG_HOURS')));
+        // The public form uses short slugs; the database column is an ENUM. Map the
+        // form values onto the stored vocabulary instead of trusting the request.
+        $categoryMap = [
+            'WRONG_HOURS'            => 'WRONG_HOURS',
+            'WRONG_PHONE'            => 'WRONG_PHONE',
+            'WRONG_PIN'              => 'WRONG_LOCATION',
+            'WRONG_LOCATION'         => 'WRONG_LOCATION',
+            'WRONG_DETAILS'          => 'OTHER',
+            'CLOSED_BRANCH'          => 'CLOSED_PERMANENTLY',
+            'CLOSED_PERMANENTLY'     => 'CLOSED_PERMANENTLY',
+            'DUPLICATE'              => 'DUPLICATE',
+            'REVIEW_POLICY_VIOLATION'=> 'REVIEW_POLICY_VIOLATION',
+            'LEGAL_CONCERN'          => 'LEGAL_CONCERN',
+            'OTHER'                  => 'OTHER',
+        ];
+        $rawCat  = strtoupper(trim((string) ($request->input('issue_category') ?? $request->input('issue_type', 'WRONG_HOURS'))));
+        $category = $categoryMap[$rawCat] ?? 'OTHER';
         $this->reportRepo->create([
             'target_type'            => in_array($targetType, ['BRANCH_LISTING', 'BUSINESS_LISTING', 'REVIEW'], true) ? $targetType : 'BRANCH_LISTING',
             'branch_id'              => $request->input('branch_id') ? (int) $request->input('branch_id') : null,
@@ -62,7 +78,7 @@ final class ReportController
             'review_id'              => $request->input('review_id') ? (int) $request->input('review_id') : null,
             'reporter_customer_id'   => $customer ? (int) $customer['id'] : null,
             'reporter_contact_email' => $request->input('reporter_contact_email') ?? $request->input('reporter_contact'),
-            'issue_category'         => $rawCat,
+            'issue_category'         => $category,
             'details_text'           => $details,
         ]);
 
