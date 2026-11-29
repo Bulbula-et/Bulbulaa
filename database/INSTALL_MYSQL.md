@@ -265,3 +265,38 @@ migration only verifies that the core tables exist — it never drops anything.
 
 4. Open `/staff/listings` and set offer, price and item attributes on the existing rows,
    then continue with normal QC/publish.
+
+
+---
+
+## 9. Creating the staff administrator
+
+Until an administrator exists, nobody can open `/staff/users`. Use the CLI:
+
+```bash
+php tools/create_staff.php --list
+```
+
+That prints every staff account with its role and whether two-factor is enrolled.
+
+```bash
+php tools/create_staff.php --email=you@yourdomain.com --name="Your Name" --role=ADMINISTRATOR
+```
+
+The password is prompted twice with echo off (12 characters minimum, known pilot passwords
+refused). Then sign in at `/staff/login`: the console asks for a two-factor code, shows a QR
+code, and the account is enrolled once you enter the 6-digit code. That enrollment is gate
+D-45 and is required once per account.
+
+Useful variants:
+
+```bash
+php tools/create_staff.php --list                                   # audit existing accounts
+php tools/create_staff.php --email=admin@… --reset-password         # take over an existing account
+php tools/create_staff.php --email=ops@… --name="Ops" --role=OPERATOR
+```
+
+Every run writes a `STAFF_ACCOUNT_CREATED` / `STAFF_PASSWORD_RESET` row to `audit_logs`
+(`actor_type = SYSTEM`), and never prints the password. Once you are signed in, further
+accounts, suspensions, password resets and 2FA recovery are all handled inside
+`/staff/users`.
