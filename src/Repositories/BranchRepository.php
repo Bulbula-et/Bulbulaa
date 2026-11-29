@@ -14,6 +14,7 @@ use Bulbula\Domain\ValueObjects\Coordinates;
  */
 final class BranchRepository
 {
+    /** %CATEGORY_IMAGE% is resolved by publicSelect() once the schema allows it. */
     private const BASE_PUBLIC_SELECT = "
         SELECT
             br.id AS branch_id,
@@ -77,7 +78,7 @@ final class BranchRepository
             c.name_en AS primary_category_name_en,
             c.name_am AS primary_category_name_am,
             c.icon_key AS primary_category_icon,
-            c.image_path AS primary_category_image,
+            %CATEGORY_IMAGE%
             c.listing_profile AS listing_profile,
             a.slug AS area_slug,
             a.name_en AS area_name_en,
@@ -95,6 +96,23 @@ final class BranchRepository
         INNER JOIN categories c ON c.id = bz.primary_category_id
         INNER JOIN areas a ON a.id = br.area_id
     ";
+
+    /**
+     * The shared branch select, with the category cover image included only when
+     * the categories.image_path column exists. A database that has not run the
+     * latest migration therefore keeps working — it simply gets NULL there.
+     */
+    private static function publicSelect(): string
+    {
+        static $sql = null;
+        if ($sql !== null) return $sql;
+
+        $column = Database::columnExists('categories', 'image_path')
+            ? 'c.image_path AS primary_category_image'
+            : 'NULL AS primary_category_image';
+
+        return $sql = str_replace('%CATEGORY_IMAGE%', $column, self::BASE_PUBLIC_SELECT);
+    }
 
     /**
      * Publicly discoverable inventory: published, still transactable, not expired.
@@ -131,7 +149,7 @@ final class BranchRepository
                 $conditions[] = 'br.offer_type = :offer_type';
                 $params[':offer_type'] = $offerType;
             }
-            $sql = self::BASE_PUBLIC_SELECT . '
+            $sql = self::publicSelect() . '
                 WHERE ' . implode(' AND ', $conditions) . '
                 ORDER BY br.is_verified DESC, COALESCE(br.published_rating_avg, 0) DESC, br.id ASC
                 LIMIT ' . max(1, min(24, $limit));
@@ -253,7 +271,7 @@ final class BranchRepository
             };
 
             $safeLimit = max(1, min(60, $limit));
-            $sql = self::BASE_PUBLIC_SELECT . "
+            $sql = self::publicSelect() . "
                 WHERE " . implode(' AND ', $conditions) . "
                 ORDER BY {$orderBy}
                 LIMIT {$safeLimit}
@@ -367,7 +385,7 @@ final class BranchRepository
     {
         $box = $visitorCoords->boundingBox($radiusMeters);
 
-        $sql = self::BASE_PUBLIC_SELECT . "
+        $sql = self::publicSelect() . "
             WHERE " . self::activeListingSql('br') . "
               AND br.latitude IS NOT NULL
               AND br.longitude IS NOT NULL
@@ -420,7 +438,7 @@ final class BranchRepository
                 ->modify('-' . ListingClosurePolicy::PUBLIC_TOMBSTONE_DAYS . ' days')
                 ->format('Y-m-d H:i:s');
             $params[':tombstone_cutoff'] = $tombstoneCutoff;
-            $sql = self::BASE_PUBLIC_SELECT . "
+            $sql = self::publicSelect() . "
                 WHERE bz.slug = :biz_slug
                   AND (
                         " . self::liveListingSql('br') . "
@@ -498,7 +516,7 @@ final class BranchRepository
     public function findByIdForStaff(int $branchId): ?array
     {
         return Database::fetchOne(
-            self::BASE_PUBLIC_SELECT . ' WHERE br.id = :id LIMIT 1',
+            self::publicSelect() . ' WHERE br.id = :id LIMIT 1',
             [':id' => $branchId]
         );
     }
@@ -546,7 +564,7 @@ final class BranchRepository
         }
 
         $where = $conditions !== [] ? ' WHERE ' . implode(' AND ', $conditions) : '';
-        $sql = self::BASE_PUBLIC_SELECT . $where . ' ORDER BY br.updated_at DESC, br.id DESC LIMIT ' . max(1, min(250, $limit));
+        $sql = self::publicSelect() . $where . ' ORDER BY br.updated_at DESC, br.id DESC LIMIT ' . max(1, min(250, $limit));
         return Database::fetchAll($sql, $params);
     }
 
