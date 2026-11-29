@@ -18,14 +18,46 @@ phpMyAdmin → your database → **Export** → *Quick* → **Go**. Keep the `.s
 
 ## 1. Start from a clean schema
 
+The prototype tables must be **completely gone** before the schema is imported. If any of
+them survives, MySQL keeps the old version (because of `IF NOT EXISTS`) and the next error
+is `#1005 … errno: 150 "Foreign key constraint is incorrectly formed"` — the new child
+tables then reference a `categories` / `areas` / `businesses` whose id types do not match.
+
 **Option A — new database (recommended, non-destructive)**
 
-cPanel → **MySQL® Databases** → create e.g. `arkeonet_bulbula` → create a user → **Add User to Database** with *All Privileges*.
+cPanel → **MySQL® Databases** → create e.g. `arkeonet_bulbula` → create a user → **Add User to Database** with *All Privileges*. Skip to step 2.
 
-**Option B — reuse the current database**
+**Option B — empty the existing database**
 
-phpMyAdmin → select `arkeonet_bulbulaet` → **SQL** tab → paste the contents of
-`database/reset_legacy_prototype.sql` → **Go**. It drops the 15 prototype tables only.
+Either:
+
+- phpMyAdmin → select `arkeonet_bulbulaet` → **Operations** → *Drop the database* → then
+  recreate it; **or**
+- phpMyAdmin → **SQL** tab → paste the **whole** contents of
+  `database/reset_legacy_prototype.sql` → **Go** (one script, not statement by statement —
+  the `FOREIGN_KEY_CHECKS` wrapper and the child-first order are what make it work).
+
+Either way the database must end up with **zero tables**:
+
+```sql
+SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE();  -- 0
+```
+
+**How to tell you are still on the prototype** (`#1451` on `DROP TABLE sub_cities` and
+`#1005` on `category_aliases` both mean “old tables still there”):
+
+```sql
+SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND ((TABLE_NAME = 'categories' AND COLUMN_NAME = 'id')
+    OR (TABLE_NAME = 'branches'   AND COLUMN_NAME = 'status'));
+```
+
+| Result | Meaning |
+| --- | --- |
+| `categories.id = bigint(20) unsigned` and a `branches.status` row exists | still the prototype — reset again |
+| `categories.id = int(10) unsigned` and no `branches.status` row | correct V1 schema |
 
 ## 2. Import the schema (the real SQL file)
 
