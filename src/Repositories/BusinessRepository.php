@@ -52,7 +52,9 @@ final class BusinessRepository
     public function listForSelect(int $limit = 500): array
     {
         return Database::fetchAll(
-            'SELECT id, name_en FROM businesses ORDER BY name_en ASC LIMIT ' . max(1, min(1000, $limit))
+            // Placeholder "Bulbula Brokers" owner records are the default for
+            // unnamed listings and would only clutter the broker picker.
+            "SELECT id, name_en FROM businesses WHERE name_en <> 'Bulbula Brokers' ORDER BY name_en ASC LIMIT " . max(1, min(1000, $limit))
         );
     }
 

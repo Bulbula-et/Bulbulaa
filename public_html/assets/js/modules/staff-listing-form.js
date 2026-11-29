@@ -15,8 +15,6 @@
   const form = document.querySelector('[data-listing-form]');
   if (!form) return;
 
-  const brokerSelect = form.querySelector('[name="broker_id"]');
-  const brokerName = form.querySelector('[name="business_name_en"]');
   const submitButton = form.querySelector('[data-submit-label]');
   let dirty = false;
 
@@ -66,10 +64,6 @@
     return 'Please check this field.';
   }
 
-  function brokerMissing() {
-    return brokerSelect && brokerName && brokerSelect.value === '' && brokerName.value.trim() === '';
-  }
-
   function openAncestors(element) {
     let details = element.closest('details');
     while (details) {
@@ -94,13 +88,6 @@
   }, true);
 
   const revalidate = (input) => {
-    if (input === brokerName || input === brokerSelect) {
-      if (brokerMissing()) {
-        if (input === brokerName) clearError(brokerName);
-        return;
-      }
-      clearError(brokerName);
-    }
     if (input.checkValidity()) clearError(input);
     else if (input.getAttribute('aria-invalid') === 'true') showError(input, messageFor(input));
   };
@@ -116,16 +103,7 @@
   });
 
   form.addEventListener('submit', (event) => {
-    let firstInvalid = null;
-
-    if (brokerMissing()) {
-      showError(brokerName, 'Enter the broker or agency name, or pick an existing broker above.');
-      firstInvalid = brokerName;
-    }
-
-    if (!form.checkValidity() && !firstInvalid) {
-      firstInvalid = form.querySelector(':invalid');
-    }
+    const firstInvalid = form.checkValidity() ? null : form.querySelector(':invalid');
 
     if (firstInvalid) {
       event.preventDefault();
@@ -156,11 +134,7 @@
     submitButton.textContent = submitButton.dataset.submitLabel || 'Record listing & queue for QC';
   });
 
-  /* Point the server's complaint at the field it is about, when we can tell. */
   const serverError = form.querySelector('.b-lst-form__error');
-  if (serverError && /broker/i.test(serverError.textContent) && brokerMissing()) {
-    showError(brokerName, serverError.textContent.trim());
-  }
 
   /* A rejected submission comes back with the form open — bring it into view. */
   if (serverError) {

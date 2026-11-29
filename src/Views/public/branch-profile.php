@@ -32,7 +32,6 @@ $jsonLd = [
     'url'         => rtrim((string) Config::get('app.url', 'https://bulbula.et'), '/') . $canonicalPath,
     'address'     => [
         '@type'           => 'PostalAddress',
-        'streetAddress'   => (string) ($b['address_line_en'] ?? ''),
         'addressLocality' => (string) ($b['area_name_en'] ?? 'Bole Bulbula'),
         'addressRegion'   => 'Addis Ababa',
         'addressCountry'  => 'ET',
@@ -277,11 +276,18 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
     <!-- 2-Column Detail Layout -->
     <div class="b-profile-grid">
       <div style="display: flex; flex-direction: column; gap: var(--space-5);">
+        <?php
+        // Street addresses are an internal staff note; visitors only ever see
+        // the corridor and the public wayfinding landmark.
+        $areaText = trim((string) ($b['area_name_en'] ?? ''));
+        $subCityText = trim((string) ($b['sub_city_en'] ?? ''));
+        $areaLine = implode(', ', array_filter([$areaText, $subCityText]));
+        ?>
         <div class="b-card" style="padding: var(--space-5);">
           <h2 style="font-size: var(--text-lg); margin-bottom: var(--space-2);">Location &amp; Landmark</h2>
-          <p style="color: var(--neutral-800); font-size: var(--text-sm); font-weight: 500;">
-            <?= View::e($b['address_line_en'] ?? ($b['address_text_en'] ?? '')) ?>
-          </p>
+          <?php if ($areaLine !== ''): ?>
+            <p style="color: var(--neutral-800); font-size: var(--text-sm); font-weight: 500;"><?= View::e($areaLine) ?></p>
+          <?php endif; ?>
           <?php $landmarkText = $b['landmark_notes_en'] ?? ($b['landmark_en'] ?? ''); ?>
           <?php if (!empty($landmarkText)): ?>
             <div style="margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--orange-50); border-radius: var(--radius-md); font-size: var(--text-xs); color: var(--neutral-800);">

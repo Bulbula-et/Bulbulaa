@@ -151,7 +151,7 @@ final class ListingController
             return Response::redirect('/staff/listings#record-listing');
         }
 
-        Session::flash('success', 'Listing recorded with explicit permission evidence and queued for quality control.');
+        Session::flash('success', 'Listing recorded and queued for quality control.');
         return Response::redirect('/staff/listings');
     }
 

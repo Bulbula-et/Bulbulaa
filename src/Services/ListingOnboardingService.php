@@ -50,8 +50,12 @@ final class ListingOnboardingService
             $suffix = substr(bin2hex(random_bytes(5)), 0, 10);
 
 
-            // 1. Broker (agency) — reused when staff picked an existing one.
+            // 1. The owning record. Bulbula Brokers runs this catalogue itself, so a
+            //    broker name is optional: an unnamed listing keeps its own private
+            //    owner record named after the company, so its summary and authority
+            //    stay scoped to that one listing.
             $businessId = $data['broker_id'];
+            $createdBusiness = false;
             if ($businessId !== null) {
                 $broker = Database::fetchOne('SELECT id, name_en FROM businesses WHERE id = :id LIMIT 1', [':id' => $businessId]);
                 if ($broker === null) {
@@ -59,17 +63,19 @@ final class ListingOnboardingService
                     return ['ok' => false, 'error' => 'The selected broker no longer exists.'];
                 }
             } else {
-                $slugBase = $this->slugBase($data['business_name_en'], 'broker');
+                $ownerName = trim((string) $data['business_name_en']) ?: 'Bulbula Brokers';
+                $slug = $this->slugBase($ownerName, 'broker') . '-' . $suffix;
                 $stmt = $pdo->prepare('INSERT INTO businesses (slug, name_en, primary_category_id, brand_summary_en, lifecycle_status, created_by_staff_id) VALUES (:slug,:name_en,:category,:summary,:status,:staff)');
                 $stmt->execute([
-                    ':slug' => $slugBase . '-' . $suffix,
-                    ':name_en' => $data['business_name_en'],
+                    ':slug' => $slug,
+                    ':name_en' => $ownerName,
                     ':category' => $data['category_id'],
                     ':summary' => $data['summary_en'],
                     ':status' => 'DRAFT',
                     ':staff' => $staffId,
                 ]);
                 $businessId = (int) $pdo->lastInsertId();
+                $createdBusiness = true;
             }
 
             // 2. Authority to list — reuse a live GRANTED permission when one exists.
@@ -81,21 +87,30 @@ final class ListingOnboardingService
             if ($existingPermission !== null) {
                 $permissionId = (int) $existingPermission['id'];
             } else {
-                if (trim($data['rep_name']) === '' || trim($data['evidence_reference']) === '' || trim($data['permission_method']) === '') {
-                    $pdo->rollBack();
-                    return ['ok' => false, 'error' => 'This broker has no live authority record yet. Provide the authorising representative, the method and an evidence reference.'];
-                }
-                $scopeNotes = 'Authority-to-list reference: ' . $data['evidence_reference'];
+                // The authorising details are internal bookkeeping and optional:
+                // when nothing was typed, the staff member recording the listing
+                // stands as the authority and the note says so plainly.
+                $recorder = Database::fetchOne('SELECT full_name FROM staff_users WHERE id = :id LIMIT 1', [':id' => $staffId]);
+                $recorderName = trim((string) ($recorder['full_name'] ?? '')) ?: 'Bulbula Brokers staff';
+
+                $repName  = trim((string) $data['rep_name']) !== '' ? $data['rep_name'] : $recorderName;
+                $repRole  = trim((string) $data['rep_role']) !== '' ? $data['rep_role'] : 'Company operator';
+                $repPhone = trim((string) $data['rep_phone']) !== '' ? $data['rep_phone'] : (trim((string) ($data['phone_primary'] ?? '')) ?: 'N/A');
+                $method   = trim((string) $data['permission_method']) !== '' ? $data['permission_method'] : 'RECORDED_VISIT';
+                $evidence = trim((string) $data['evidence_reference']) !== ''
+                    ? 'Authority-to-list reference: ' . $data['evidence_reference']
+                    : 'Internal record — entered directly by Bulbula Brokers staff; no external mandate on file.';
+
                 $stmt = $pdo->prepare('INSERT INTO business_permissions (business_id,status,rep_full_name,rep_role_title,rep_phone,rep_email,permission_method,scope_notes,collected_by_staff_id,granted_at) VALUES (:business,:status,:name,:role,:phone,:email,:method,:notes,:staff,CURRENT_TIMESTAMP)');
                 $stmt->execute([
                     ':business' => $businessId,
                     ':status' => 'GRANTED',
-                    ':name' => $data['rep_name'],
-                    ':role' => $data['rep_role'],
-                    ':phone' => $data['rep_phone'],
-                    ':email' => $data['rep_email'],
-                    ':method' => $data['permission_method'],
-                    ':notes' => $scopeNotes,
+                    ':name' => $repName,
+                    ':role' => $repRole,
+                    ':phone' => $repPhone,
+                    ':email' => ($data['rep_email'] ?? null) ?: null,
+                    ':method' => $method,
+                    ':notes' => $evidence,
                     ':staff' => $staffId,
                 ]);
                 $permissionId = (int) $pdo->lastInsertId();
@@ -132,7 +147,7 @@ final class ListingOnboardingService
                 ':permission' => $permissionId,
                 ':slug' => $slugBase . '-' . $suffix,
                 ':title_en' => $data['title_en'],
-                ':is_primary' => $data['broker_id'] === null ? 1 : 0,
+                ':is_primary' => $createdBusiness ? 1 : 0,
                 ':area' => $data['area_id'],
                 ':sub_city' => $data['sub_city_en'],
                 ':address' => $data['address_en'],
@@ -250,8 +265,6 @@ final class ListingOnboardingService
         ];
 
         if (mb_strlen($data['title_en']) < 3) return ['error' => 'Enter a listing title of at least 3 characters (for example "2-bedroom apartment, Bole").'];
-        if ($data['broker_id'] === null && mb_strlen($data['business_name_en']) < 2) return ['error' => 'Enter the broker or agency name, or select an existing broker.'];
-
         $inputError = self::validatePermissionInput($data);
         if ($inputError !== null) return ['error' => $inputError];
 
@@ -316,32 +329,28 @@ final class ListingOnboardingService
         return $data;
     }
 
+    /**
+     * Bulbula Brokers is the operator of this catalogue, not a marketplace of
+     * independent brokers: the broker record, the authority evidence and the
+     * representative details are internal bookkeeping and entirely optional.
+     * Only the format of a value that *was* supplied is checked here.
+     */
     public static function validatePermissionInput(array $data): ?string
     {
-        $requiresEvidence = ($data['broker_id'] ?? null) === null;
-        if ($requiresEvidence) {
-            foreach (['business_name_en', 'address_en', 'rep_name', 'rep_role', 'rep_phone', 'evidence_reference'] as $required) {
-                if (trim((string) ($data[$required] ?? '')) === '') {
-                    return 'Broker name, address, authorising representative, role, phone and evidence reference are required.';
-                }
-            }
-        } else {
-            foreach (['address_en'] as $required) {
-                if (trim((string) ($data[$required] ?? '')) === '') {
-                    return 'A location address is required.';
-                }
-            }
-        }
-
         $method = (string) ($data['permission_method'] ?? '');
         if ($method !== '' && !in_array($method, self::METHODS, true)) return 'Select a supported permission method.';
-        $email = $data['rep_email'] ?? null;
-        if ($method === 'VERIFIED_EMAIL' && (!is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
-            return 'A valid representative email is required for verified-email permission.';
+
+        $email = trim((string) ($data['rep_email'] ?? ''));
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return 'Enter a valid representative email address, or leave it empty.';
         }
-        if (mb_strlen((string) ($data['address_en'] ?? '')) < 5) return 'Enter a complete location address.';
-        if ($method !== '' && !preg_match('/^\+?[0-9][0-9 .()\-]{6,38}$/', (string) ($data['rep_phone'] ?? ''))) {
-            return 'Enter a valid representative phone number.';
+        if ($method === 'VERIFIED_EMAIL' && $email === '') {
+            return 'Verified-email permission needs a representative email — or choose a different method.';
+        }
+
+        $phone = trim((string) ($data['rep_phone'] ?? ''));
+        if ($phone !== '' && !preg_match('/^\+?[0-9][0-9 .()\-]{6,38}$/', $phone)) {
+            return 'Enter a valid representative phone number, or leave it empty.';
         }
         return null;
     }
