@@ -2,7 +2,7 @@
   'use strict';
 
   const palette = {
-    navy: '#173f68', blue: '#397eb5', sky: '#71b4da', orange: '#ea6a15',
+    navy: '#173f68', blue: '#397eb5', sky: '#71b4da', orange: '#058202',
     green: '#2daf72', slate: '#8798aa', grid: 'rgba(49,85,116,.10)'
   };
 

@@ -1,30 +1,36 @@
 /**
  * ============================================================================
- * BULBULA.ET V1 — APPLE-STYLE CLEAN SAAS DESIGN TOKENS (LOCKED PALETTE)
- * - Canvas & Surfaces: Pure White (#FFFFFF) + Soft Light-Orange Tints (#FFFAF5, #FFF5EB)
+ * BULBULA BROKERS — APPLE-STYLE CLEAN SAAS DESIGN TOKENS (BRAND PALETTE)
+ * - Canvas & Surfaces: Pure White (#FFFFFF) + Soft Green-Ivory Tints (#F7FBF4, #EFF7EA)
  * - Typography: Crisp Carbon Neutral Ink (#111315 & #525860)
- * - Primary Accent: Vibrant Brand Orange (#EA6A15)
- * - Secondary Blue: Reserved strictly for Footer (#0F2236) and Verified Badge (#1D4E89 / #E6F0FA)
+ * - Primary Accent: Emblem Forest Green (#058202), cream #F8CB93, red #D91A1A
+ * - Secondary Blue: Reserved strictly for Footer (#0B2414) and Verified Badge (#1D4E89 / #E6F0FA)
  * ============================================================================
  */
 
 :root {
   /* --------------------------------------------------------------------------
-   * 1. LIGHT ORANGE & WARM WHITE SURFACE SYSTEM (Main Background & Contrast)
+   * 1. LIGHT GREEN & IVORY SURFACE SYSTEM (Bulbula Brokers brand)
+   *    Token names keep the historical --orange-* prefix so no component
+   *    markup has to change; the values are the emblem's forest green.
    * -------------------------------------------------------------------------- */
-  --orange-25:  #FFFAF5; /* Main Page Canvas — Ultra-clean warm light-orange/ivory tint */
-  --orange-50:  #FFF5EB; /* Soft Light-Orange Section & Bento Surface */
-  --orange-100: #FFEBDA; /* Icon Wells, Pill Backgrounds & Sponsored Card Tint */
-  --orange-200: #FFD6B5; /* Subtle Warm Hairline Border */
-  --orange-300: #FFB580; /* Active/Hover Card Border Accent */
-  --orange-400: #FF8A3D; /* Luminous Highlight */
-  --orange-500: #EA6A15; /* Core Brand Orange (Locked) */
-  --orange-600: #D45B0C; /* Primary Hover / Active State */
-  --orange-700: #B24805; /* Deep Accent Text */
-  --orange-800: #7C3203;
-  --orange-900: #4D1E02;
+  --orange-25:  #F7FBF4; /* Main page canvas — ivory with a green cast */
+  --orange-50:  #EFF7EA; /* Section & bento surface */
+  --orange-100: #E1F0D8; /* Icon wells, pills, sponsored tint */
+  --orange-200: #C6E3B7; /* Warm hairline border */
+  --orange-300: #9CCB84; /* Active / hover border accent */
+  --orange-400: #4FA531; /* Luminous highlight */
+  --orange-500: #058202; /* Core brand green (emblem) */
+  --orange-600: #046B01; /* Primary hover / active */
+  --orange-700: #035600; /* Deep accent text */
+  --orange-800: #023E00;
+  --orange-900: #012700;
 
-  /* --------------------------------------------------------------------------
+  /* Emblem secondary colours, available for accents */
+  --brand-red:   #D91A1A; /* Emblem roof blocks */
+  --brand-cream: #F8CB93; /* Emblem hands */
+
+/* --------------------------------------------------------------------------
    * 2. PURE WHITE & ARCHITECTURAL NEUTRAL INK (Apple HIG Clarity)
    * -------------------------------------------------------------------------- */
   --neutral-0:   #FFFFFF; /* Crisp Pure White Cards & Floating Surfaces */
@@ -50,7 +56,7 @@
   --blue-500:   #2563EB;
   --blue-600:   #1D4E89; /* Verified Trust Badge Text */
   --blue-700:   #14365D;
-  --blue-800:   #0F2236; /* Footer & Internal Staff Console Sidebar Background */
+  --blue-800:   #0B2414; /* Footer & Staff Console Sidebar — deep forest */
   --blue-900:   #091524;
 
   /* --------------------------------------------------------------------------
@@ -101,7 +107,7 @@
   --color-border-strong:      rgba(17, 19, 21, 0.14);
   --color-border-orange:      var(--orange-200);
 
-  --focus-ring-orange: 0 0 0 3px rgba(234, 106, 21, 0.24);
+  --focus-ring-orange: 0 0 0 3px rgba(5, 130, 2, 0.24);
 
   /* --------------------------------------------------------------------------
    * 6. TYPOGRAPHY, RADII & SPACING
@@ -149,8 +155,8 @@
   --shadow-xs: 0 1px 2px rgba(17, 19, 21, 0.03);
   --shadow-sm: 0 2px 10px rgba(17, 19, 21, 0.04), 0 1px 2px rgba(17, 19, 21, 0.02);
   --shadow-md: 0 12px 32px -4px rgba(17, 19, 21, 0.07), 0 2px 6px rgba(17, 19, 21, 0.03);
-  --shadow-lg: 0 20px 48px -8px rgba(234, 106, 21, 0.12), 0 4px 14px rgba(17, 19, 21, 0.05);
-  --shadow-orange-glow: 0 8px 24px -4px rgba(234, 106, 21, 0.32);
+  --shadow-lg: 0 20px 48px -8px rgba(5, 130, 2, 0.12), 0 4px 14px rgba(17, 19, 21, 0.05);
+  --shadow-orange-glow: 0 8px 24px -4px rgba(5, 130, 2, 0.32);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-smooth:   cubic-bezier(0.4, 0, 0.2, 1);

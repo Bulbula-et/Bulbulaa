@@ -32,7 +32,7 @@ final class SaveController
         $savedItems = $this->customerRepo->listSavedBusinesses((int) $customer['id']);
 
         $html = View::render('customer/saved', [
-            'pageTitle'    => 'Saved Businesses — Bulbula.et',
+            'pageTitle'    => 'Saved Businesses — Bulbula Brokers',
             'canonicalUrl' => '/account/saved',
             'request'      => $request,
             'customer'     => $customer,

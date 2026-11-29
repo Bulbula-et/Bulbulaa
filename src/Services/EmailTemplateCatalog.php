@@ -34,8 +34,8 @@ final class EmailTemplateCatalog
     {
         self::required($key);
         return [
-            'code'=>'123456', 'minutes'=>'10', 'message'=>'A sample Bulbula.et update for your account. No real information is shown in this preview.',
-            'subject'=>self::LABELS[$key] . ' — Bulbula.et', 'name'=>'Sample customer',
+            'code'=>'123456', 'minutes'=>'10', 'message'=>'A sample Bulbula Brokers update for your account. No real information is shown in this preview.',
+            'subject'=>self::LABELS[$key] . ' — Bulbula Brokers', 'name'=>'Sample customer',
         ];
     }
 
@@ -45,7 +45,7 @@ final class EmailTemplateCatalog
         $body = $required === 'code'
             ? 'Your code is {{code}}. Enter it within {{minutes}} minutes. Never share it.'
             : '{{message}}';
-        $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff5eb;padding:26px;font-family:Arial,sans-serif"><tr><td align="center"><table role="presentation" width="560" style="max-width:560px;background:#ffffff;border-radius:16px;padding:28px"><tr><td><p style="color:#EA6A15;font-weight:bold;font-size:20px">Bulbula.et</p><h1 style="color:#292524;font-size:25px">' . htmlspecialchars(self::LABELS[$key], ENT_QUOTES, 'UTF-8') . '</h1><p style="color:#44403c;font-size:16px;line-height:1.6">' . $body . '</p><p style="color:#78716c;font-size:12px">If you did not request this, you can ignore this email.</p></td></tr></table></td></tr></table>';
+        $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff5eb;padding:26px;font-family:Arial,sans-serif"><tr><td align="center"><table role="presentation" width="560" style="max-width:560px;background:#ffffff;border-radius:16px;padding:28px"><tr><td><p style="color:#058202;font-weight:bold;font-size:20px">Bulbula Brokers</p><h1 style="color:#292524;font-size:25px">' . htmlspecialchars(self::LABELS[$key], ENT_QUOTES, 'UTF-8') . '</h1><p style="color:#44403c;font-size:16px;line-height:1.6">' . $body . '</p><p style="color:#78716c;font-size:12px">If you did not request this, you can ignore this email.</p></td></tr></table></td></tr></table>';
         return ['subject'=>'{{subject}}', 'html'=>$html, 'text'=>$body];
     }
 }

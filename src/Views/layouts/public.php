@@ -14,12 +14,17 @@ $flashError   = Session::flash('error');
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#FFFAF5">
+  <meta name="theme-color" content="#F7FBF4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <!-- Official Telegram Mini App bridge; only fresh server-verified initData may authenticate a previously linked Customer. -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <title><?= View::e($pageTitle ?? 'Bulbula.et — Houses, cars and land for sale or rent') ?></title>
+  <link rel="icon" type="image/png" sizes="32x32" href="<?= View::asset('img/brand/favicon-32.png') ?>">
+  <link rel="icon" type="image/png" sizes="192x192" href="<?= View::asset('img/brand/icon-192.png') ?>">
+  <link rel="apple-touch-icon" sizes="180x180" href="<?= View::asset('img/brand/apple-touch-icon.png') ?>">
+  <meta property="og:site_name" content="Bulbula Brokers">
+  <meta property="og:image" content="<?= View::asset('img/brand/logo-512.png') ?>">
+  <title><?= View::e($pageTitle ?? 'Bulbula Brokers — Houses, cars and land for sale or rent') ?></title>
   <meta name="description" content="<?= View::e($metaDescription ?? 'Verified broker listings for sale and rent across Addis Ababa.') ?>">
   <?php if ($canonicalHref !== null): ?>
     <link rel="canonical" href="<?= View::e($canonicalHref) ?>">

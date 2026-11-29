@@ -21,7 +21,7 @@ $allAreas       = $allAreas ?? [];
 $headingEn = '';
 $headingAm = '';
 $subtext   = '';
-$bannerImg = View::asset('img/cards/hero-bole-bulbula-bg.jpg');
+$bannerImg = View::asset('img/cards/hero-brokers.jpg');
 
 if ($mode === 'category' && $category) {
     $headingEn = $category['name_en'] . ' in Bole Bulbula';
@@ -50,7 +50,7 @@ if ($mode === 'category' && $category) {
           <a href="/" style="color: rgba(255,255,255,0.85);">Home</a>
           <?php if ($category): ?> &rsaquo; <a href="/categories" style="color: rgba(255,255,255,0.85);">Categories</a> <?php endif; ?>
           <?php if ($area): ?> &rsaquo; <a href="/areas" style="color: rgba(255,255,255,0.85);">Areas</a> <?php endif; ?>
-          &rsaquo; <span style="color: #F28538; font-weight: 700;"><?= View::e($headingEn) ?></span>
+          &rsaquo; <span style="color: #4FA531; font-weight: 700;"><?= View::e($headingEn) ?></span>
         </nav>
 
         <h1 style="color: #FFFFFF; font-size: clamp(1.45rem, 3vw, 2.35rem);"><?= View::e($headingEn) ?></h1>

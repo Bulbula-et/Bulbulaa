@@ -151,7 +151,7 @@ final class View
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{$code} — {$safeTitle} | Bulbula.et</title>
+    <title>{$code} — {$safeTitle} | Bulbula Brokers</title>
     <link rel="stylesheet" href="/assets/css/tokens.css">
     <link rel="stylesheet" href="/assets/css/base.css">
 </head>
@@ -161,7 +161,7 @@ final class View
         <h1 style="margin-top: 0.75rem;">{$safeTitle}</h1>
         <p style="margin-top: 0.5rem; color: var(--color-text-secondary);">{$safeMsg}</p>
         <div style="margin-top: 1.5rem;">
-            <a href="/" class="b-btn b-btn--primary">Return to Bulbula.et Directory</a>
+            <a href="/" class="b-btn b-btn--primary">Return to Bulbula Brokers Directory</a>
         </div>
     </main>
 </body>

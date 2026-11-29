@@ -62,7 +62,7 @@ $mailConfigured = !empty($mail['host']) && !empty($mail['from_email']);
         <div><label class="b-label" for="cfg-muser">SMTP username</label><input id="cfg-muser" type="text" name="mail_username" class="b-input" value="<?= View::e((string) ($mail['username'] ?? '')) ?>" placeholder="mailbox@yourdomain.com" autocomplete="off"></div>
         <div><label class="b-label" for="cfg-mpass">SMTP password</label><input id="cfg-mpass" type="password" name="mail_password" class="b-input" value="<?= !empty($mail['password_is_set']) ? '••••••••' : '' ?>" placeholder="Enter mailbox password" autocomplete="new-password"></div>
         <div><label class="b-label" for="cfg-mfrom">Sender email</label><input id="cfg-mfrom" type="email" name="mail_from_email" class="b-input" value="<?= View::e((string) ($mail['from_email'] ?? '')) ?>" placeholder="no-reply@yourdomain.com" autocomplete="off"></div>
-        <div><label class="b-label" for="cfg-mname">Sender name</label><input id="cfg-mname" type="text" name="mail_from_name" class="b-input" value="<?= View::e((string) ($mail['from_name'] ?? '')) ?>" placeholder="Bulbula.et Verification" autocomplete="off"></div>
+        <div><label class="b-label" for="cfg-mname">Sender name</label><input id="cfg-mname" type="text" name="mail_from_name" class="b-input" value="<?= View::e((string) ($mail['from_name'] ?? '')) ?>" placeholder="Bulbula Brokers Verification" autocomplete="off"></div>
       </div>
       <div class="b-settings-section-save"><span>Only email-delivery settings will be validated and changed.</span><button type="submit" class="b-btn b-btn--primary b-btn--sm">Save email delivery</button></div>
       </form>

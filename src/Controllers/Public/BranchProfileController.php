@@ -78,7 +78,7 @@ final class BranchProfileController
 
         $br = $payload['branch'];
         $html = View::render('public/branch-profile', [
-            'pageTitle'            => $br['branch_name_en'] . ' (' . $br['area_name_en'] . ') — Bulbula.et',
+            'pageTitle'            => $br['branch_name_en'] . ' (' . $br['area_name_en'] . ') — Bulbula Brokers',
             'metaDescription'      => ($br['brand_summary_en'] ?? ($br['branch_name_en'] . ' in ' . $br['area_name_en'] . ', Addis Ababa.')),
             'canonicalUrl'         => $br['canonical_url'],
             'request'              => $request,

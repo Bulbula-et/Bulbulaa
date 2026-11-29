@@ -17,11 +17,11 @@ $radii      = [1000 => '1 km', 2000 => '2 km', 3500 => '3.5 km', 5000 => '5 km']
   <div class="b-container">
     <!-- Rounded Photographic Nearby & Corridor Banner -->
     <div style="position: relative; border-radius: 22px; overflow: hidden; padding: clamp(1.5rem, 3.5vw, 2.75rem); background: #141210; color: #FFFFFF; box-shadow: var(--shadow-lg);">
-      <img src="<?= View::asset('img/cards/hero-bole-bulbula-bg.jpg') ?>" alt="Nearby in Bole Bulbula" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.48;">
+      <img src="<?= View::asset('img/cards/hero-brokers.jpg') ?>" alt="Listings near you in Addis Ababa" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.48;">
       <div style="position: absolute; inset: 0; background: linear-gradient(95deg, rgba(16,13,10,0.92) 0%, rgba(20,16,12,0.78) 55%, rgba(20,16,12,0.4) 100%);"></div>
 
       <div style="position: relative; z-index: 2; max-width: 720px;">
-        <div class="b-section__eyebrow" style="color: #F28538;">Nearby</div>
+        <div class="b-section__eyebrow" style="color: #4FA531;">Nearby</div>
         <h1 style="color: #FFFFFF; font-size: clamp(1.45rem, 3vw, 2.35rem);">Listings near you</h1>
         <p style="margin-top: var(--space-2); color: rgba(255,255,255,0.84); font-size: var(--text-sm);">
           Find verified branches sorted by distance from your location or any Bole Bulbula landmark — no mandatory GPS required.
@@ -56,7 +56,7 @@ $radii      = [1000 => '1 km', 2000 => '2 km', 3500 => '3.5 km', 5000 => '5 km']
           <?php endforeach; ?>
         </div>
 
-        <p data-nearby-status style="font-size: var(--text-xs); color: #F28538; margin-top: var(--space-2);"></p>
+        <p data-nearby-status style="font-size: var(--text-xs); color: #4FA531; margin-top: var(--space-2);"></p>
       </div>
     </div>
   </div>

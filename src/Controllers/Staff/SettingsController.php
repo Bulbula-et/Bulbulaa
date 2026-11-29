@@ -114,11 +114,11 @@ final class SettingsController
         }
 
         $reference = bin2hex(random_bytes(8));
-        $text = "Bulbula.et transport acceptance test. Reference: {$reference}. Acceptance by a mail transport does not prove inbox delivery. Please check your inbox, junk folder, and message authentication headers.";
+        $text = "Bulbula Brokers transport acceptance test. Reference: {$reference}. Acceptance by a mail transport does not prove inbox delivery. Please check your inbox, junk folder, and message authentication headers.";
         $result = Mailer::send(
             $recipient,
-            'Bulbula.et mail transport acceptance test',
-            '<div style="font-family:Arial,sans-serif;padding:24px"><h1 style="color:#EA6A15">Transport acceptance test</h1><p>' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</p></div>',
+            'Bulbula Brokers mail transport acceptance test',
+            '<div style="font-family:Arial,sans-serif;padding:24px"><h1 style="color:#058202">Transport acceptance test</h1><p>' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</p></div>',
             $text
         );
         try {

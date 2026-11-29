@@ -44,7 +44,7 @@ final class ReviewController
         $reviews = $this->reviewRepo->listByCustomer((int) $customer['id']);
 
         $html = View::render('customer/reviews', [
-            'pageTitle'    => 'My Branch Reviews — Bulbula.et',
+            'pageTitle'    => 'My Branch Reviews — Bulbula Brokers',
             'canonicalUrl' => '/account/reviews',
             'request'      => $request,
             'customer'     => $customer,
