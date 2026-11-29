@@ -407,6 +407,7 @@ $hasFilters = array_filter(
               <div class="b-lst-menu__panel">
                 <?php if ($publication !== 'PUBLISHED'): ?>
                   <form action="/staff/listings/<?= $branchId ?>/publish" method="POST" class="b-lst-menu__act"
+                        data-busy-label="Publishing…"
                         data-confirm="Publish this listing now? It becomes visible on the public website immediately, and the four quality checks are recorded under your name.">
                     <?= Csrf::field() ?>
                     <button type="submit" class="b-lst-menu__link b-lst-menu__link--act">
@@ -517,23 +518,10 @@ $hasFilters = array_filter(
                   </form>
                 </details>
 
-                <details class="b-lst-menu__item">
-                  <summary>Photos</summary>
-                  <form action="/staff/listings/<?= $branchId ?>/media" method="POST" enctype="multipart/form-data">
-                    <?= Csrf::field() ?>
-                    <input type="hidden" name="MAX_FILE_SIZE" value="8388608">
-                    <label><span>Image file</span><input type="file" name="branch_image" accept="image/jpeg,image/png,image/webp" required class="b-input b-lst-menu__file"></label>
-                    <label><span>Alternative text</span><input type="text" name="alt_text_en" value="<?= View::e((string) $br['branch_name_en']) ?>" required maxlength="180" class="b-input"></label>
-                    <button type="submit" class="b-btn b-btn--outline b-btn--sm"><?= empty($br['active_media']) ? 'Add photo' : 'Replace photo' ?></button>
-                  </form>
-                  <?php foreach ($br['active_media'] ?? [] as $media): ?>
-                    <form action="/staff/listings/<?= $branchId ?>/media/<?= (int) $media['id'] ?>/remove" method="POST" class="b-lst-menu__remove">
-                      <?= Csrf::field() ?>
-                      <input name="reason" class="b-input" minlength="10" maxlength="500" required placeholder="Media removal reason">
-                      <button class="b-btn b-btn--outline b-btn--sm">Remove <?= View::e(str_replace('_', ' ', (string) $media['media_type'])) ?></button>
-                    </form>
-                  <?php endforeach; ?>
-                </details>
+                <a class="b-lst-menu__link" href="/staff/listings/<?= $branchId ?>/edit#photos">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>
+                  Photos &amp; cover<?= empty($br['active_media']) ? ' (none yet)' : ' (' . count($br['active_media']) . ')' ?>
+                </a>
 
                 <?php if (!empty($br['active_permission_id'])): ?>
                   <details class="b-lst-menu__item b-lst-menu__item--danger">

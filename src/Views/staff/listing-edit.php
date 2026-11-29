@@ -22,6 +22,15 @@ $editError    = isset($editError) ? (string) $editError : '';
 $sharedBroker = !empty($sharedBroker);
 $hasPhoto     = !empty($hasPhoto);
 $media        = $media ?? [];
+$uploadLimits = $uploadLimits ?? ['file' => 0, 'request' => 0, 'max_files' => 0, 'gd' => true];
+$maxPhotos    = 12;
+$mbLabel = static function (int $bytes): string {
+    if ($bytes <= 0) return 'server default';
+    return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
+};
+$fileLimitLabel    = $mbLabel((int) ($uploadLimits['file'] ?? 0));
+$requestLimitLabel = $mbLabel((int) ($uploadLimits['request'] ?? 0));
+$gdReady           = !empty($uploadLimits['gd']);
 
 $branchId = (int) ($branch['branch_id'] ?? 0);
 $price    = ListingPrice::fromRow($branch);
@@ -85,7 +94,8 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
   </nav>
 
   <form action="/staff/listings/<?= $branchId ?>/update" method="POST" class="b-edit__form"
-        data-listing-form data-dirty-warning="Leave this page? Your unsaved edits will be discarded.">
+        data-listing-form data-busy-label="Saving…"
+        data-dirty-warning="Leave this page? Your unsaved edits will be discarded.">
     <?= Csrf::field() ?>
 
     <header class="b-edit__head">
@@ -284,20 +294,30 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
           </div>
         </section>
 
-        <section class="b-edit__card">
+        <section class="b-edit__card" id="photos">
           <h3 class="b-edit__card-title">Photos</h3>
-          <p class="b-edit__card-note">A listing needs one cover photo before it can be published. Replacing the cover keeps the previous image in the record.</p>
+          <p class="b-edit__card-note">
+            One cover plus up to <?= (int) $maxPhotos ?> photos per listing. The first photo becomes the cover; every photo appears in the gallery on the public page.
+          </p>
+
+          <?php if (!$gdReady): ?>
+            <div class="b-lst-form__error" role="alert">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.2v.1"/></svg>
+              <span>This server cannot process images: PHP GD or Fileinfo is missing. Uploads will be rejected until the hosting enables <code>php-gd</code>.</span>
+            </div>
+          <?php endif; ?>
 
           <?php if ($media !== []): ?>
             <div class="b-edit__media">
-              <?php foreach ($media as $item): ?>
+              <?php foreach ($media as $index => $item): ?>
                 <?php $mediaId = (int) ($item['id'] ?? 0); ?>
                 <figure class="b-edit__media-item">
+                  <span class="b-edit__media-tag"><?= $index === 0 ? 'Cover' : 'Photo ' . ($index + 1) ?></span>
                   <img src="<?= View::e((string) ($item['file_path'] ?? '')) ?>" alt="<?= View::e((string) ($item['alt_text_en'] ?? '')) ?>" loading="lazy">
                   <figcaption>
                     <span class="b-edit__media-meta"><?= (int) ($item['width_px'] ?? 0) ?>×<?= (int) ($item['height_px'] ?? 0) ?> · <?= View::e((string) ($item['created_at'] ?? '')) ?></span>
                     <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/remove" method="POST" class="b-edit__media-remove"
-                          data-confirm="Remove this cover photo? The listing is unpublished until a new photo is added.">
+                          data-confirm="Remove this photo? It disappears from the public page immediately." data-busy-label="Removing…">
                       <?= Csrf::field() ?>
                       <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
                       <input name="reason" class="b-input" minlength="10" maxlength="500" required placeholder="Reason (kept in the record)">
@@ -308,23 +328,34 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
               <?php endforeach; ?>
             </div>
           <?php else: ?>
-            <p class="b-edit__hint">No cover photo yet — publishing is blocked until one is added.</p>
+            <p class="b-edit__hint">No photos yet — publishing is blocked until at least one is added.</p>
           <?php endif; ?>
 
-          <form action="/staff/listings/<?= $branchId ?>/media" method="POST" enctype="multipart/form-data" class="b-edit__upload">
+          <form action="/staff/listings/<?= $branchId ?>/media" method="POST" enctype="multipart/form-data"
+                class="b-edit__upload" data-photo-upload
+                data-max-files="<?= (int) $maxPhotos ?>"
+                data-existing="<?= count($media) ?>"
+                data-max-file-bytes="<?= (int) $uploadLimits['file'] ?>"
+                data-max-request-bytes="<?= (int) $uploadLimits['request'] ?>">
             <?= Csrf::field() ?>
             <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
-            <input type="hidden" name="MAX_FILE_SIZE" value="8388608">
+            <input type="hidden" name="MAX_FILE_SIZE" value="<?= (int) min(8388608, $uploadLimits['file'] ?: 8388608) ?>">
             <div class="b-lst-field">
-              <label class="b-label" for="ed-photo">Photo file <em>JPEG, PNG or WebP · max 8 MB</em></label>
-              <input id="ed-photo" type="file" name="branch_image" accept="image/jpeg,image/png,image/webp" required class="b-input">
+              <label class="b-label" for="ed-photo">Photos <em>JPEG, PNG or WebP · <?= View::e($fileLimitLabel) ?> each · up to <?= (int) $maxPhotos ?> in total</em></label>
+              <input id="ed-photo" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple required class="b-input">
             </div>
             <div class="b-lst-field">
-              <label class="b-label" for="ed-alt">Alternative text <em>describes the photo</em></label>
-              <input id="ed-alt" type="text" name="alt_text_en" maxlength="180" required value="<?= View::e((string) ($branch['branch_name_en'] ?? '')) ?>" class="b-input">
+              <label class="b-label" for="ed-alt">Alternative text <em>optional — defaults to the listing title</em></label>
+              <input id="ed-alt" type="text" name="alt_text_en" maxlength="180" placeholder="<?= View::e((string) ($branch['branch_name_en'] ?? '')) ?>" class="b-input">
             </div>
-            <button type="submit" class="b-btn b-btn--outline b-btn--sm"><?= $media === [] ? 'Upload cover photo' : 'Replace cover photo' ?></button>
+            <button type="submit" class="b-btn b-btn--outline b-btn--sm" data-submit-label="Upload photos">Upload photos</button>
           </form>
+
+          <div class="b-edit__upload-status" data-upload-status role="status" aria-live="polite"></div>
+          <div class="b-edit__progress" data-upload-progress hidden><span></span></div>
+          <p class="b-edit__hint">
+            This server accepts about <?= View::e($fileLimitLabel) ?> per photo and <?= View::e($requestLimitLabel) ?> per upload.
+          </p>
         </section>
 
         <details class="b-edit__card b-edit__card--fold">
@@ -358,6 +389,7 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
           <?php if (!$isLive): ?>
             <div class="b-edit__rail-publish">
               <form action="/staff/listings/<?= $branchId ?>/publish" method="POST"
+                    data-busy-label="Publishing…"
                     data-confirm="Publish this listing now? It becomes visible on the public website immediately, and the four quality checks are recorded under your name.">
                 <?= Csrf::field() ?>
                 <button type="submit" class="b-btn b-btn--primary b-btn--sm"<?= $hasPhoto ? '' : ' disabled' ?>>Publish to website</button>
