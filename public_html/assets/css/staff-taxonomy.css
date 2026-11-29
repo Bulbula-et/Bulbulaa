@@ -425,3 +425,112 @@
     width: min(300px, calc(100vw - 40px));
   }
 }
+
+/* ---- Delete (three-step confirmation inside the row menu) ----------------- */
+.b-tax-danger {
+  margin-top: 8px;
+  border: 1px solid #f3d6d6;
+  border-radius: 9px;
+  background: #fffafa;
+}
+
+.b-tax-danger > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b42318;
+}
+
+.b-tax-danger > summary::-webkit-details-marker {
+  display: none;
+}
+
+.b-tax-danger > summary::after {
+  content: "+";
+  font-size: 13px;
+  font-weight: 700;
+  color: #c98a85;
+  line-height: 1;
+}
+
+.b-tax-danger[open] > summary {
+  border-bottom: 1px solid #f3d6d6;
+}
+
+.b-tax-danger[open] > summary::after {
+  content: "–";
+}
+
+.b-tax-danger__body {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+}
+
+.b-tax-danger__note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #8a5a56;
+}
+
+.b-tax-danger__note code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #fdecec;
+  color: #9f1c14;
+  font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+  font-size: 10.5px;
+}
+
+.b-tax-danger form {
+  display: grid;
+  gap: 8px;
+}
+
+.b-tax-danger form label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #8a5a56;
+}
+
+.b-tax-danger__check {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px !important;
+  color: #5c3a37 !important;
+}
+
+.b-tax-danger__submit {
+  justify-self: start;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid #d92d20;
+  border-radius: 8px;
+  background: #d92d20;
+  color: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.b-tax-danger__submit:hover {
+  background: #b42318;
+  border-color: #b42318;
+}
+
+.b-tax-danger__submit:focus-visible {
+  outline: 2px solid #d92d20;
+  outline-offset: 2px;
+}

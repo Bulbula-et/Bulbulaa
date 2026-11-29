@@ -112,6 +112,7 @@ return [
     ['POST', '/staff/verification/{branch_id}/qc',   ['Staff\VerificationController', 'recordQc'], ['access' => 'authenticated']],     // C-21 Pass/Fail QC + Publish gate
     ['GET',  '/staff/taxonomy',                      ['Staff\TaxonomyController', 'index'], ['access' => 'authenticated']],            // C-23 2-level Category & Alias manager
     ['POST', '/staff/taxonomy/save',                 ['Staff\TaxonomyController', 'save'], ['access' => 'administrator']],             // C-23 Reference-data taxonomy update
+    ['POST', '/staff/taxonomy/delete',               ['Staff\TaxonomyController', 'destroy'], ['access' => 'administrator']],          // C-23 Reference-data taxonomy removal
     ['GET',  '/staff/locations',                     ['Staff\LocationController', 'index'], ['access' => 'authenticated']],            // C-24 Area & Sub-city manager
     ['POST', '/staff/locations/save',                ['Staff\LocationController', 'save'], ['access' => 'administrator']],             // C-24 Area update
     ['GET',  '/staff/moderation',                    ['Staff\ModerationController', 'index'], ['access' => 'authenticated']],          // C-25 Pre-publication review queue
