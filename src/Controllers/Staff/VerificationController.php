@@ -80,6 +80,8 @@ final class VerificationController
 
         if ($result['ok'] && $result['published']) {
             Session::flash('success', 'Branch #' . $branchId . ' passed quality control and is now published and verified.');
+        } elseif ($result['ok'] && !empty($result['violations'])) {
+            Session::flash('error', 'The review was recorded, but publication is still blocked: ' . implode(' ', (array) $result['violations']));
         } elseif ($result['ok']) {
             Session::flash('success', 'Quality-control decision recorded. The Branch was not published.');
         } else {

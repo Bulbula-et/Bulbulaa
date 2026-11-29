@@ -47,7 +47,7 @@ foreach ($branches as $branch) {
         <tbody>
         <?php foreach ($branches as $br): ?>
           <?php $perm = $br['permission'] ?? null; $qc = $br['latest_qc'] ?? null; ?>
-          <tr>
+          <tr id="listing-<?= (int) $br['branch_id'] ?>">
             <td class="b-qc-branch"><strong><?= View::e($br['branch_name_en']) ?></strong><span><?= View::e($br['address_line_en']) ?></span><span>Prepared by <?= View::e((string)($br['preparer']['full_name']??'unattributed Staff')) ?></span></td>
             <td>
               <?php $qcPrice = ListingPrice::fromRow($br); ?>

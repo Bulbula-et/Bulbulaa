@@ -372,8 +372,20 @@ $hasFilters = array_filter(
           </td>
 
           <td class="b-lst-status">
-            <span class="b-badge b-badge--<?= $availability === AvailabilityStatus::AVAILABLE ? 'verified' : 'orange' ?>"><?= View::e($availability->label()) ?></span>
+            <?php
+            $publication = strtoupper((string) $br['publication_status']);
+            $hasPhoto = !empty($br['active_media']);
+            $expired = !empty($br['expires_at']) && strtotime((string) $br['expires_at']) <= time();
+            $isPublic = $publication === 'PUBLISHED' && !$availability->isTransacted() && !$expired;
+            $visibility = match (true) {
+                $availability->isTransacted() => 'Concluded — kept off the website',
+                $publication !== 'PUBLISHED' => $hasPhoto ? 'Not on the website yet' : 'Not public · needs a photo',
+                $expired => 'Not on the website · expired',
+                default => 'Live on the website',
+            };
+            ?><span class="b-badge b-badge--<?= $availability === AvailabilityStatus::AVAILABLE ? 'verified' : 'orange' ?>"><?= View::e($availability->label()) ?></span>
             <span class="b-badge b-badge--blue"><?= View::e(str_replace('_', ' ', (string) $br['publication_status'])) ?></span>
+            <span class="b-lst-visibility<?= $isPublic ? ' is-live' : '' ?>"><?= View::e($visibility) ?></span>
             <?php if ($availability->isTransacted()): ?>
               <span class="b-lst-status__final b-tabular">
                 <?= View::e(number_format((float) ($br['final_price_amount'] ?? 0), 0)) ?> <?= View::e((string) ($br['final_price_currency'] ?? 'ETB')) ?> · <?= View::e((string) ($br['closed_at'] ?? '')) ?>
@@ -393,6 +405,16 @@ $hasFilters = array_filter(
               </summary>
 
               <div class="b-lst-menu__panel">
+                <?php if ($publication !== 'PUBLISHED'): ?>
+                  <form action="/staff/listings/<?= $branchId ?>/publish" method="POST" class="b-lst-menu__act"
+                        data-confirm="Publish this listing now? It becomes visible on the public website immediately, and the four quality checks are recorded under your name.">
+                    <?= Csrf::field() ?>
+                    <button type="submit" class="b-lst-menu__link b-lst-menu__link--act">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/><path d="M5 20h14"/></svg>
+                      Publish to website
+                    </button>
+                  </form>
+                <?php endif; ?>
                 <a class="b-lst-menu__link" href="/staff/listings/<?= $branchId ?>/edit">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg>
                   Edit listing

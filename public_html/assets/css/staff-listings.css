@@ -996,3 +996,58 @@
     position: static;
   }
 }
+
+/* ---- "Is it on the website?" line under the status badges ----------------- */
+.b-lst-visibility {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #b08050;
+  white-space: nowrap;
+}
+
+.b-lst-visibility.is-live {
+  color: #3f8a5f;
+}
+
+.b-lst-visibility.is-live::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #3f8a5f;
+  vertical-align: 1px;
+}
+
+/* Publish action inside the row menu (button rendered as a menu link) */
+.b-lst-menu__act {
+  margin: 0;
+}
+
+.b-lst-menu__link--act {
+  width: 100%;
+  border: 0;
+  background: #fff8f2;
+  color: #b4500c;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.b-lst-menu__link--act:hover {
+  background: #fdeee1;
+  color: #8f3f08;
+}
+
+/* Publish button on the edit rail */
+.b-edit__rail-publish {
+  margin-top: 12px;
+}
+
+.b-edit__rail-publish .b-btn {
+  width: 100%;
+}

@@ -16,6 +16,7 @@ use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\TaxonomyRepository;
 use Bulbula\Services\MediaLifecycleService;
 use Bulbula\Services\ListingLifecycleService;
+use Bulbula\Services\ListingOpsService;
 use Bulbula\Services\StaffAuthService;
 
 /**
@@ -31,6 +32,7 @@ final class ListingController
         private readonly AreaRepository $areaRepo = new AreaRepository(),
         private readonly MediaLifecycleService $mediaLifecycle = new MediaLifecycleService(),
         private readonly ListingLifecycleService $lifecycle = new ListingLifecycleService(),
+        private readonly ListingOpsService $listingOps = new ListingOpsService(),
         private readonly BusinessRepository $businessRepo = new BusinessRepository(),
         private readonly ListingHistoryRepository $historyRepo = new ListingHistoryRepository()
     ) {}
@@ -155,6 +157,34 @@ final class ListingController
         return Response::redirect('/staff/listings');
     }
 
+    /**
+     * Make a recorded listing public in one action: the four standard QC checks
+     * are confirmed together and stored as a controlled self-review.
+     */
+    public function publish(Request $request): Response
+    {
+        $branchId = (int) $request->param('branch_id', 0);
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) {
+            Session::flash('error', 'Security token expired. Try publishing again.');
+            return Response::redirect('/staff/listings');
+        }
+
+        $staff = $this->staffAuth->currentStaff();
+        $result = $this->listingOps->publishFromRegister($branchId, (int) ($staff['id'] ?? 0));
+
+        if (!$result['ok']) {
+            $reason = implode(' ', (array) ($result['errors'] ?? ['The listing could not be published.']));
+            Session::flash('error', $reason . ' Nothing was published.');
+        } elseif (empty($result['published'])) {
+            $violations = (array) ($result['violations'] ?? []);
+            Session::flash('error', 'Publication is blocked: ' . implode(' ', $violations !== [] ? $violations : ['the listing does not yet meet the publication rules.']));
+        } else {
+            Session::flash('success', 'Listing #' . $branchId . ' is now published and visible on the website.');
+        }
+
+        return Response::redirect('/staff/listings');
+    }
+
     /** The edit screen: every fact of one listing on a single page. */
     public function edit(Request $request): Response
     {
@@ -183,6 +213,7 @@ final class ListingController
             'oldEdit'      => $oldEdit,
             'editError'    => $editError,
             'sharedBroker' => $this->branchRepo->countForBusiness((int) $branch['business_id']) > 1,
+            'hasPhoto'     => $this->mediaRepo->listActiveForBranch($branchId) !== [],
         ], 'staff');
 
         return Response::html($html);

@@ -47,9 +47,9 @@ final class PublicationGate
         if (empty($branch['area_id']) || trim((string) ($branch['sub_city_en'] ?? '')) === '') {
             $violations[] = 'Branch area and sub-city must be assigned.';
         }
-        if (trim((string) ($branch['address_line_en'] ?? '')) === '') {
-            $violations[] = 'Branch physical address description is required.';
-        }
+        // The street address is an internal staff note (round 6b) and is never
+        // shown to visitors, so it must not block publication. The public page
+        // renders the corridor, sub-city and wayfinding landmark instead.
 
         // 3. Commercial completeness (broker listings)
         $offer = OfferType::tryFrom(strtoupper(trim((string) ($branch['offer_type'] ?? ''))));
