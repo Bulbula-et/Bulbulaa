@@ -55,8 +55,16 @@ final class ListingController
         $archiveCount = $this->branchRepo->countByAvailabilityScope('ARCHIVED');
         $activeCount  = $this->branchRepo->countByAvailabilityScope('ACTIVE');
 
+        // One-shot restore of a failed "Record a listing" submission.
+        $oldListing = (array) Session::get('_old_listing_input', []);
+        Session::forget('_old_listing_input');
+        $listingError = (string) Session::get('_listing_form_error', '');
+        Session::forget('_listing_form_error');
+
         $html = View::render('staff/listings', [
             'pageTitle'    => 'Listings & Inventory — Staff Console',
+            'oldListing'   => $oldListing,
+            'listingError' => $listingError,
             'activeNav'    => 'listings',
             'staff'        => $this->staffAuth->currentStaff(),
             'branches'     => $branches,
@@ -132,10 +140,15 @@ final class ListingController
         }
 
         $staff = $this->staffAuth->currentStaff();
-        $result = (new \Bulbula\Services\ListingOnboardingService())->onboard((array) $request->input(), (int) ($staff['id'] ?? 0));
+        $input = (array) $request->input();
+        $result = (new \Bulbula\Services\ListingOnboardingService())->onboard($input, (int) ($staff['id'] ?? 0));
         if (!$result['ok']) {
+            // Never throw away what the operator typed: hand it back to the form.
+            unset($input['_csrf']);
+            Session::set('_old_listing_input', $input);
+            Session::set('_listing_form_error', (string) $result['error']);
             Session::flash('error', (string) $result['error']);
-            return Response::redirect('/staff/listings');
+            return Response::redirect('/staff/listings#record-listing');
         }
 
         Session::flash('success', 'Listing recorded with explicit permission evidence and queued for quality control.');
