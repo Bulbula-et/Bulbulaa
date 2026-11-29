@@ -303,87 +303,6 @@
   text-align: right;
 }
 
-.b-tax-menu {
-  display: inline-block;
-  position: relative;
-  text-align: left;
-}
-
-.b-tax-menu > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border: 1px solid #dfe4ea;
-  border-radius: 7px;
-  background: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #33405a;
-  cursor: pointer;
-  list-style: none;
-}
-
-.b-tax-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.b-tax-menu > summary:hover {
-  border-color: #c9d3de;
-  background: #f8fafc;
-}
-
-.b-tax-menu[open] > summary {
-  border-color: #b9cde0;
-  background: #f2f8fd;
-}
-
-.b-tax-menu__panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 30;
-  width: 300px;
-  max-height: min(64vh, 420px);
-  overflow: auto;
-  padding: 10px;
-  background: #fff;
-  border: 1px solid #e2e7ee;
-  border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(16, 32, 54, 0.16);
-}
-
-.b-tax-menu__panel form {
-  display: grid;
-  gap: 8px;
-}
-
-.b-tax-menu__panel label {
-  display: grid;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 650;
-  color: #6b7789;
-}
-
-.b-tax-menu__panel .b-input,
-.b-tax-menu__panel .b-select {
-  min-height: 32px !important;
-  padding: 5px 8px !important;
-  font-size: 11.5px !important;
-  border-radius: 7px !important;
-}
-
-.b-tax-menu__panel textarea.b-input {
-  min-height: 50px !important;
-}
-
-.b-tax-menu__panel .b-btn {
-  justify-self: start;
-  padding: 6px 10px !important;
-  font-size: 11px !important;
-}
-
 .b-tax-menu__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -421,12 +340,13 @@
     display: none;
   }
 
-  .b-tax-menu__panel {
-    width: min(300px, calc(100vw - 40px));
+  .b-tax-dialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
   }
 }
 
-/* ---- Delete (three-step confirmation inside the row menu) ----------------- */
+/* ---- Delete (three-step confirmation inside the row editor) --------------- */
 .b-tax-danger {
   margin-top: 8px;
   border: 1px solid #f3d6d6;
@@ -535,44 +455,6 @@
   outline-offset: 2px;
 }
 
-/* The register scrolls horizontally, which would clip the Edit panel: the
-   menu module lifts an open panel to position:fixed (staff-listing-menu.js).
-   Wide screens do not scroll the card at all, so the panel can simply escape. */
-.b-tax-menu__panel.is-floating {
-  position: fixed;
-  top: auto;
-  right: auto;
-  z-index: 120;
-}
-
-@media (min-width: 1100px) {
-  .b-tax-register,
-  .b-tax-table-wrap {
-    overflow: visible;
-  }
-
-  /* Keep the card's rounded corners without clipping the row menu. */
-  .b-tax-register__head {
-    border-radius: 12px 12px 0 0;
-  }
-
-  .b-tax-table thead th:first-child {
-    border-top-left-radius: 0;
-  }
-
-  .b-tax-table thead th:last-child {
-    border-top-right-radius: 0;
-  }
-
-  .b-tax-table tbody tr:last-child td:first-child {
-    border-bottom-left-radius: 12px;
-  }
-
-  .b-tax-table tbody tr:last-child td:last-child {
-    border-bottom-right-radius: 12px;
-  }
-}
-
 /* ---- Category cover image ------------------------------------------------ */
 .b-tax-thumb {
   width: 26px;
@@ -615,6 +497,205 @@
 
 .b-tax-thumb--empty {
   border-style: dashed;
-  border-color: #d5dbe4;
-  background: repeating-linear-gradient(45deg, #f4f6f9, #f4f6f9 3px, #eaeef4 3px, #eaeef4 6px);
+  border-color: #d9dfe7;
+  background: repeating-linear-gradient(45deg, #f7f8fb, #f7f8fb 3px, #eceff4 3px, #eceff4 6px);
+}
+
+/* ---- Row editor (modal dialog) ------------------------------------------- */
+.b-tax-edit {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid #dfe4ea;
+  border-radius: 7px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #33405a;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.b-tax-edit:hover {
+  border-color: #c9d3de;
+  background: #f8fafc;
+}
+
+.b-tax-edit:focus-visible {
+  outline: 2px solid #2f80ed;
+  outline-offset: 2px;
+}
+
+.b-tax-dialog {
+  width: min(468px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: min(760px, calc(100vh - 40px));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(12, 24, 40, 0.32);
+  color: #3f495a;
+  overflow: hidden;
+}
+
+.b-tax-dialog::backdrop {
+  background: rgba(14, 22, 36, 0.52);
+}
+
+.b-tax-dialog__sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(760px, calc(100vh - 40px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.b-tax-dialog__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 13px;
+  border-bottom: 1px solid #e7ebf0;
+  background: #fbfcfe;
+}
+
+.b-tax-dialog__eyebrow {
+  display: block;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a94a3;
+}
+
+.b-tax-dialog__heading h2 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 720;
+  color: #16203a;
+  line-height: 1.3;
+}
+
+.b-tax-dialog__close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b6676;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.b-tax-dialog__close:hover {
+  background: #f4f6f9;
+  color: #222c3e;
+}
+
+.b-tax-dialog__form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.b-tax-dialog__fields {
+  display: grid;
+  gap: 10px;
+  padding: 15px 18px 16px;
+}
+
+.b-tax-dialog__fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #6b7789;
+}
+
+.b-tax-dialog__fields label em {
+  font-style: normal;
+  font-weight: 500;
+  color: #9aa4b2;
+}
+
+.b-tax-dialog__fields .b-input,
+.b-tax-dialog__fields .b-select {
+  min-height: 34px !important;
+  padding: 6px 9px !important;
+  font-size: 12px !important;
+  border-radius: 8px !important;
+}
+
+.b-tax-dialog__fields textarea.b-input {
+  min-height: 52px !important;
+}
+
+.b-tax-dialog__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid #e7ebf0;
+  background: #fafbfd;
+}
+
+.b-tax-dialog .b-tax-danger {
+  border-top: 1px solid #f0e3dd;
+  background: #fffdfb;
+}
+
+.b-tax-dialog .b-tax-danger > summary {
+  padding: 10px 18px;
+  font-size: 10.5px;
+}
+
+.b-tax-dialog .b-tax-danger__body {
+  padding: 0 18px 15px;
+}
+
+/* Open state is explicit so the sheet stays centred even where <dialog> has
+   no top-layer support (the browser then simply renders it above the page). */
+.b-tax-dialog[open] {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 1000;
+}
+
+.b-tax-image__blocked {
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #f2ddc9;
+  border-radius: 8px;
+  background: #fff8f1;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #7a5334;
+}
+
+.b-tax-image__blocked strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #8a4b12;
+}
+
+.b-tax-image__blocked code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f6e9db;
+  font-family: var(--font-mono);
+  font-size: 10px;
 }

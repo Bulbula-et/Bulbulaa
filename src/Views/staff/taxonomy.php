@@ -4,6 +4,7 @@ use Bulbula\Core\Csrf;
 use Bulbula\Core\View;
 
 $categories = $categories ?? [];
+$imageColumnReady = $imageColumnReady ?? true;
 $aliasText = static fn(array $rows): string => implode("\n", array_map(static fn(array $a): string => (($a['language_code'] ?? 'en') === 'en' ? '' : $a['language_code'] . ':') . $a['alias_term'], $rows));
 $subcategoryCount = 0;
 $publishedBranches = 0;
@@ -15,13 +16,34 @@ foreach ($categories as $category) {
     }
 }
 
-/** Row-level edit panel; identical fields and action to the inline forms it replaces. */
-$renderEdit = static function (array $row, bool $isChild) use ($categories, $aliasText): string {
-    $html  = '<details class="b-tax-menu">';
-    $html .= '<summary>Edit</summary>';
-    $html .= '<div class="b-tax-menu__panel">';
-    $html .= '<form action="/staff/taxonomy/save" method="POST" enctype="multipart/form-data" data-busy-label="Saving…">' . Csrf::field();
-    $html .= '<input type="hidden" name="id" value="' . (int) $row['id'] . '">';
+/**
+ * Row editor. A modal dialog, not an inline popover: the register is a
+ * horizontally scrollable card and anything positioned inside it gets clipped
+ * at the table edge on some widths. A top-layer dialog cannot be clipped, it
+ * keeps the table row tidy, and the delete steps stay out of the way until
+ * they are asked for.
+ */
+$renderEdit = static function (array $row, bool $isChild) use ($categories, $aliasText, $imageColumnReady): string {
+    $id       = (int) $row['id'];
+    $dialogId = 'tax-edit-' . $id;
+    $title    = View::e((string) $row['name_en']);
+
+    $html  = '<button type="button" class="b-tax-edit" data-tax-dialog="' . $dialogId . '">Edit</button>';
+    $html .= '<dialog class="b-tax-dialog" id="' . $dialogId . '" aria-labelledby="' . $dialogId . '-title">';
+    $html .= '<div class="b-tax-dialog__sheet">';
+
+    $html .= '<header class="b-tax-dialog__head">';
+    $html .= '<div class="b-tax-dialog__heading">';
+    $html .= '<span class="b-tax-dialog__eyebrow">' . ($isChild ? 'Subcategory' : 'Primary category') . '</span>';
+    $html .= '<h2 id="' . $dialogId . '-title">' . $title . '</h2>';
+    $html .= '</div>';
+    $html .= '<button type="button" class="b-tax-dialog__close" data-tax-dialog-close aria-label="Close this editor">&times;</button>';
+    $html .= '</header>';
+
+    $html .= '<form action="/staff/taxonomy/save" method="POST" enctype="multipart/form-data" class="b-tax-dialog__form" data-busy-label="Saving…">' . Csrf::field();
+    $html .= '<input type="hidden" name="id" value="' . $id . '">';
+    $html .= '<div class="b-tax-dialog__fields">';
+
     if ($isChild) {
         $html .= '<label><span>Parent category</span><select name="parent_id" class="b-select">';
         foreach ($categories as $parent) {
@@ -30,24 +52,36 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
         }
         $html .= '</select></label>';
     }
-    $html .= '<label><span>English name</span><input class="b-input" name="name_en" value="' . View::e((string) $row['name_en']) . '" required></label>';
+
+    $html .= '<label><span>English name</span><input class="b-input" name="name_en" value="' . $title . '" required></label>';
     $html .= '<label><span>URL slug</span><input class="b-input" name="slug" value="' . View::e((string) $row['slug']) . '" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>';
-    $html .= '<label><span>Search aliases</span><textarea class="b-input" name="aliases" rows="2">' . View::e($aliasText($row['aliases'] ?? [])) . '</textarea></label>';
+    $html .= '<label><span>Search aliases <em>one per line</em></span><textarea class="b-input" name="aliases" rows="2">' . View::e($aliasText($row['aliases'] ?? [])) . '</textarea></label>';
+
     // Cover image: upload, preview and an explicit way to fall back to stock art.
     $html .= '<div class="b-tax-image">';
-    if (!empty($row['image_path'])) {
-        $html .= '<img src="' . View::e((string) $row['image_path']) . '" alt="" class="b-tax-image__preview">';
-        $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="remove_image" value="1"> <span>Remove this image and use the default artwork</span></label>';
+    if (!$imageColumnReady) {
+        $html .= '<p class="b-tax-image__blocked"><strong>Cover images need a database update.</strong>'
+            . 'Run <code>php database/migrate.php migrate</code> on the server, then reload this page. '
+            . 'Everything else on this screen already works.</p>';
+    } else {
+        if (!empty($row['image_path'])) {
+            $html .= '<img src="' . View::e((string) $row['image_path']) . '" alt="" class="b-tax-image__preview">';
+            $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="remove_image" value="1"> <span>Remove this image and use the default artwork</span></label>';
+        }
+        $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input"></label>';
+        $html .= '<p class="b-tax-image__hint">Shown on the home page, category cards and the category banner. New images are resized automatically.</p>';
     }
-    $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input"></label>';
-    $html .= '<p class="b-tax-image__hint">Shown on the home page, category cards and the category banner. New images are resized automatically.</p>';
     $html .= '</div>';
 
     $html .= '<div class="b-tax-menu__row">';
     $html .= '<label><span>Order</span><input type="number" class="b-input" name="display_order" value="' . (int) ($row['display_order'] ?? 0) . '"></label>';
     $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="is_active" value="1"' . (!empty($row['is_active']) ? ' checked' : '') . '> <span>Active</span></label>';
     $html .= '</div>';
-    $html .= '<button class="b-btn b-btn--outline b-btn--sm">Save classification</button>';
+
+    $html .= '</div>'; // .b-tax-dialog__fields
+    $html .= '<footer class="b-tax-dialog__foot">';
+    $html .= '<button class="b-btn b-btn--primary b-btn--sm" type="submit">Save classification</button>';
+    $html .= '</footer>';
     $html .= '</form>';
 
     // Delete: disclosure -> type the slug -> tick the box -> submit (three deliberate steps).
@@ -63,13 +97,15 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
     } else {
         $html .= '<p class="b-tax-danger__note">This cannot be undone. Step 1: type <code>' . View::e((string) $row['slug']) . '</code>. Step 2: tick the box. Step 3: delete.</p>';
         $html .= '<form action="/staff/taxonomy/delete" method="POST">' . Csrf::field();
-        $html .= '<input type="hidden" name="id" value="' . (int) $row['id'] . '">';
+        $html .= '<input type="hidden" name="id" value="' . $id . '">';
         $html .= '<label><span>Type the slug to confirm</span><input class="b-input" type="text" name="confirm_slug" required autocomplete="off" spellcheck="false" pattern="' . View::e((string) $row['slug']) . '" placeholder="' . View::e((string) $row['slug']) . '"></label>';
         $html .= '<label class="b-tax-danger__check"><input type="checkbox" name="confirm_delete" value="1" required> <span>I understand this deletes permanently</span></label>';
         $html .= '<button class="b-btn b-tax-danger__submit" type="submit">Delete permanently</button>';
         $html .= '</form>';
     }
-    $html .= '</div></details></div></details>';
+    $html .= '</div></details>';
+
+    $html .= '</div></dialog>';
 
     return $html;
 };
