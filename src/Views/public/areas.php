@@ -7,8 +7,8 @@ $categories = $categories ?? [];
 ?>
 <section class="b-section b-section--tint" style="padding: var(--space-8) 0;">
   <div class="b-container">
-    <div class="b-section__eyebrow">Local Geography</div>
-    <h1>Bole Bulbula Neighborhood Areas</h1>
+    <div class="b-section__eyebrow">Locations</div>
+    <h1>Areas we cover</h1>
     <p style="margin-top: var(--space-2);">
       Discover verified branches across every sub-locality and corridor of Bole Bulbula.
     </p>
@@ -25,7 +25,7 @@ $categories = $categories ?? [];
             <img src="<?= View::e($areaImg) ?>" alt="<?= View::e($area['name_en']) ?>" class="b-card__img" loading="lazy">
             <span class="b-card__float-pill">
               <span class="b-badge b-badge--orange b-tabular">
-                <?= (int) ($area['published_branch_count'] ?? 0) ?> Branches
+                <?= (int) ($area['published_branch_count'] ?? 0) ?> listings
               </span>
             </span>
           </a>
@@ -44,11 +44,6 @@ $categories = $categories ?? [];
             <h2 class="b-card__title" style="font-size: var(--text-lg);">
               <a href="/a/<?= View::e($area['slug']) ?>"><?= View::e($area['name_en']) ?></a>
             </h2>
-            <?php if (!empty($area['name_am'])): ?>
-              <div class="b-lang-am" lang="am" style="font-size: var(--text-xs); color: var(--neutral-500);">
-                <?= View::e($area['name_am']) ?>
-              </div>
-            <?php endif; ?>
 
             <div style="margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--color-border-subtle); display: flex; flex-wrap: wrap; gap: 0.35rem;">
               <?php foreach ($categories as $cat): ?>

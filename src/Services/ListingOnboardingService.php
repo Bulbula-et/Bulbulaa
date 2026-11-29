@@ -60,11 +60,10 @@ final class ListingOnboardingService
                 }
             } else {
                 $slugBase = $this->slugBase($data['business_name_en'], 'broker');
-                $stmt = $pdo->prepare('INSERT INTO businesses (slug, name_en, name_am, primary_category_id, brand_summary_en, lifecycle_status, created_by_staff_id) VALUES (:slug,:name_en,:name_am,:category,:summary,:status,:staff)');
+                $stmt = $pdo->prepare('INSERT INTO businesses (slug, name_en, primary_category_id, brand_summary_en, lifecycle_status, created_by_staff_id) VALUES (:slug,:name_en,:category,:summary,:status,:staff)');
                 $stmt->execute([
                     ':slug' => $slugBase . '-' . $suffix,
                     ':name_en' => $data['business_name_en'],
-                    ':name_am' => $data['business_name_am'],
                     ':category' => $data['category_id'],
                     ':summary' => $data['summary_en'],
                     ':status' => 'DRAFT',
@@ -111,7 +110,7 @@ final class ListingOnboardingService
             $slugBase = $this->slugBase($data['title_en'], 'listing');
             $stmt = $pdo->prepare(
                 'INSERT INTO branches (
-                    business_id, active_permission_id, branch_slug, branch_name_en, branch_name_am,
+                    business_id, active_permission_id, branch_slug, branch_name_en,
                     is_primary_branch, area_id, sub_city_en, address_line_en, landmark_notes_en,
                     phone_primary, opening_hours_status, publication_status, is_verified, created_by_staff_id,
                     offer_type, price_amount, price_currency, price_period, price_negotiable,
@@ -119,7 +118,7 @@ final class ListingOnboardingService
                     vehicle_year, mileage_km, transmission, fuel_type, item_condition,
                     availability_status
                 ) VALUES (
-                    :business, :permission, :slug, :title_en, :title_am,
+                    :business, :permission, :slug, :title_en,
                     :is_primary, :area, :sub_city, :address, :landmark,
                     :phone, :hours, :status, 0, :staff,
                     :offer, :price, :currency, :period, :negotiable,
@@ -133,7 +132,6 @@ final class ListingOnboardingService
                 ':permission' => $permissionId,
                 ':slug' => $slugBase . '-' . $suffix,
                 ':title_en' => $data['title_en'],
-                ':title_am' => $data['title_am'],
                 ':is_primary' => $data['broker_id'] === null ? 1 : 0,
                 ':area' => $data['area_id'],
                 ':sub_city' => $data['sub_city_en'],
@@ -220,10 +218,8 @@ final class ListingOnboardingService
         $data = [
             'broker_id' => $int('broker_id') ?: null,
             'business_name_en' => $text('business_name_en', 180),
-            'business_name_am' => $text('business_name_am', 180) ?: null,
             'summary_en' => $text('brand_summary_en', 500) ?: null,
             'title_en' => $text('branch_name_en', 180),
-            'title_am' => $text('branch_name_am', 180) ?: null,
             'category_id' => (int) ($input['primary_category_id'] ?? 0),
             'area_id' => (int) ($input['area_id'] ?? 0),
             'address_en' => $text('address_line_en', 300),

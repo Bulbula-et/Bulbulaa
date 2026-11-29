@@ -25,17 +25,14 @@ $bannerImg = View::asset('img/cards/hero-bole-bulbula-bg.jpg');
 
 if ($mode === 'category' && $category) {
     $headingEn = $category['name_en'] . ' in Bole Bulbula';
-    $headingAm = (string) ($category['name_am'] ?? '');
     $subtext   = (string) ($category['description_en'] ?? 'Verified local branches in Bole Bulbula.');
     $bannerImg = View::categoryImage((string) ($category['slug'] ?? ''));
 } elseif ($mode === 'area' && $area) {
     $headingEn = $area['name_en'];
-    $headingAm = (string) ($area['name_am'] ?? '');
-    $subtext   = 'Verified local businesses and services operating in ' . $area['name_en'] . '.';
+    $subtext   = 'Verified listings — property, vehicles, land and more — in ' . $area['name_en'] . '.';
     $bannerImg = View::areaImage((string) ($area['slug'] ?? ''));
 } elseif ($mode === 'area_category' && $area && $category) {
     $headingEn = $category['name_en'] . ' in ' . $area['name_en'];
-    $headingAm = trim(($category['name_am'] ?? '') . ' — ' . ($area['name_am'] ?? ''), ' —');
     $subtext   = 'Staff-verified ' . strtolower((string) $category['name_en']) . ' serving ' . $area['name_en'] . ', Bole Bulbula.';
     $bannerImg = View::categoryImage((string) ($category['slug'] ?? ''));
 }
@@ -57,11 +54,6 @@ if ($mode === 'category' && $category) {
         </nav>
 
         <h1 style="color: #FFFFFF; font-size: clamp(1.45rem, 3vw, 2.35rem);"><?= View::e($headingEn) ?></h1>
-        <?php if ($headingAm !== ''): ?>
-          <div class="b-lang-am" lang="am" style="font-size: var(--text-base); color: rgba(255,255,255,0.78); margin-top: 0.15rem;">
-            <?= View::e($headingAm) ?>
-          </div>
-        <?php endif; ?>
         <p style="margin-top: var(--space-2); color: rgba(255,255,255,0.84); font-size: var(--text-sm);"><?= View::e($subtext) ?></p>
 
         <!-- Cross-Filter Pills -->
@@ -101,7 +93,7 @@ if ($mode === 'category' && $category) {
       <div class="b-card" style="text-align: center; padding: var(--space-10);">
         <h3>No branches listed yet in this slice</h3>
         <p style="margin: var(--space-2) auto var(--space-4);">Explore adjacent Bole Bulbula neighborhoods or browse all categories.</p>
-        <a href="/search" class="b-btn b-btn--primary">Browse All Branches</a>
+        <a href="/search" class="b-btn b-btn--primary">Browse all listings</a>
       </div>
     <?php else: ?>
       <div class="b-grid b-grid--branches">

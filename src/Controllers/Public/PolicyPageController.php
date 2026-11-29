@@ -126,7 +126,7 @@ ROBOTS;
 
         $html = View::render('public/policy', [
             'pageTitle'       => $titles[$selectedSlug] . ' | Bulbula.et',
-            'metaDescription' => 'Learn how Bulbula Staff collect, verify, and maintain permissioned local business listings in Bole Bulbula, Addis Ababa.',
+            'metaDescription' => 'Learn how Bulbula Staff collect, verify, and maintain authorised property, vehicle and land listings in Bole Bulbula, Addis Ababa.',
             'canonicalUrl'    => $selectedSlug === 'about' ? '/about' : '/policies/' . $selectedSlug,
             'request'         => $request,
             'customer'        => $customer,

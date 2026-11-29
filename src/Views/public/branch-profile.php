@@ -30,7 +30,7 @@ $attributeChips = $b['attribute_summary'] ?? [];
 $jsonLd = [
     '@context'    => 'https://schema.org',
     '@type'       => 'Product',
-    'name'        => (string) ($b['branch_name_en'] ?? $b['business_name_en'] ?? 'Bole Bulbula Business'),
+    'name'        => (string) ($b['branch_name_en'] ?? $b['business_name_en'] ?? 'Listing'),
     'description' => (string) ($b['brand_summary_en'] ?? ''),
     'url'         => rtrim((string) Config::get('app.url', 'https://bulbula.et'), '/') . $canonicalPath,
     'address'     => [
@@ -78,7 +78,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
         <span>&larr; Back</span>
       </a>
       <span style="font-size: var(--text-sm); font-weight: 700; color: var(--neutral-900);">
-        <?= View::e($b['primary_category_name_en'] ?? 'Branch Details') ?>
+        <?= View::e($b['primary_category_name_en'] ?? 'Listing details') ?>
       </span>
       <div>
         <?php if (!empty($customer)): ?>
@@ -138,11 +138,6 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); align-items: flex-start;">
         <div>
           <h1 style="font-size: clamp(1.35rem, 2.8vw, 2.1rem);"><?= View::e($b['branch_name_en'] ?? '') ?></h1>
-          <?php if (!empty($b['branch_name_am']) || !empty($b['business_name_am'])): ?>
-            <div class="b-lang-am" lang="am" style="font-size: var(--text-sm); color: var(--neutral-500); margin-top: 0.15rem;">
-              <?= View::e($b['branch_name_am'] ?? $b['business_name_am']) ?>
-            </div>
-          <?php endif; ?>
 
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: var(--space-2);">
             <span class="b-badge b-badge--orange"><?= View::e($offer->label()) ?></span>
@@ -424,7 +419,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
             <div>
               <label class="b-label" for="rep-type">What needs updating?</label>
               <select id="rep-type" name="issue_type" class="b-select" required>
-                <option value="wrong_hours">Opening Hours Changed</option>
+                <option value="wrong_hours">Details changed</option>
                 <option value="wrong_phone">Phone Number Unreachable</option>
                 <option value="wrong_pin">Location / Landmark Correction</option>
                 <option value="closed_branch">Branch Closed or Relocated</option>

@@ -63,7 +63,7 @@ $customer = $customer ?? [];
     <div class="b-empty-state">
       <h3>No reviews submitted yet</h3>
       <div style="margin-top: var(--space-4);">
-        <a href="/search" class="b-btn b-btn--primary">Find a Branch to Review</a>
+        <a href="/search" class="b-btn b-btn--primary">Find a listing to review</a>
       </div>
     </div>
   <?php endif; ?>

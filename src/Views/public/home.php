@@ -7,8 +7,8 @@ use Bulbula\Core\View;
  * 1. Top Search + Square Filter Button & Framed Scenic Hero Banner + 3 Quick Action Tiles (Images 1, 2 & 3)
  * 2. "Why Bole Bulbula Residents Choose Bulbula.et" 2-Col Section with 3 Circular Stats + 3 Stacked Feature Cards (Image 3 WANDER.ph)
  * 3. Tinted Rounded "Top Categories" Container with 2-in-a-Row Mobile / 4-in-a-Row Desktop Full-Bleed Blended Cards (Image 1 Screen 2 & Image 3)
- * 4. "Featured Verified Branches" 2-in-a-Row Mobile / 4-in-a-Row Desktop Visual Cards (Image 1 & Image 2)
- * 5. "Top Branches Near You" Filter Pills + Horizontal Media-Left Vendor Rows (Image 2 Right Screen & Image 1 Middle Screens)
+ * 4. "Latest listings" 2-in-a-Row Mobile / 4-in-a-Row Desktop Visual Cards (Image 1 & Image 2)
+ * 5. "Browse by offer" Filter Pills + Horizontal Media-Left Rows (Image 2 Right Screen & Image 1 Middle Screens)
  * 6. 3-Col Asymmetric "Neighborhood Corridors" Bento Showcase (Bottom of Image 3 WANDER.ph)
  */
 $categories    = $categories ?? [];
@@ -57,9 +57,9 @@ $sponsoredHome = $sponsoredHome ?? [];
                 type="search"
                 name="q"
                 class="b-hero-search-pill__input"
-                placeholder="Search cafés, clinics, pharmacies..."
+                placeholder="Search apartments, cars, land..."
                 autocomplete="off"
-                aria-label="Search cafés, clinics, pharmacies"
+                aria-label="Search listings"
                 data-autocomplete-input
               >
             </div>
@@ -139,17 +139,17 @@ $sponsoredHome = $sponsoredHome ?? [];
           <span class="sr-only">Bole Bulbula, Addis Ababa</span>
           <span class="b-hero-hotspot__tip">Explore 4 Corridors &rarr;</span>
         </a>
-        <a href="/c/cafes-coffee-roasters" class="b-hero-hotspot b-hero-hotspot--coffee" title="Explore Coffee &amp; Cafés in Bole Bulbula">
-          <span class="sr-only">Coffee</span>
-          <span class="b-hero-hotspot__tip">Coffee &amp; Roasteries &rarr;</span>
+        <a href="/c/property" class="b-hero-hotspot b-hero-hotspot--coffee" title="Houses and apartments in Bole Bulbula">
+          <span class="sr-only">Property</span>
+          <span class="b-hero-hotspot__tip">Property &rarr;</span>
         </a>
-        <a href="/c/health-medical" class="b-hero-hotspot b-hero-hotspot--health" title="Explore Healthcare &amp; Clinics in Bole Bulbula">
-          <span class="sr-only">Healthcare</span>
-          <span class="b-hero-hotspot__tip">Clinics &amp; Pharmacies &rarr;</span>
+        <a href="/c/vehicles" class="b-hero-hotspot b-hero-hotspot--health" title="Cars for sale and for rent in Bole Bulbula">
+          <span class="sr-only">Vehicles</span>
+          <span class="b-hero-hotspot__tip">Vehicles &rarr;</span>
         </a>
-        <a href="/c/home-auto-services" class="b-hero-hotspot b-hero-hotspot--services" title="Explore Local Services in Bole Bulbula">
-          <span class="sr-only">Services</span>
-          <span class="b-hero-hotspot__tip">Auto &amp; Home Services &rarr;</span>
+        <a href="/c/land-plots" class="b-hero-hotspot b-hero-hotspot--services" title="Land and plots in Bole Bulbula">
+          <span class="sr-only">Land</span>
+          <span class="b-hero-hotspot__tip">Land &amp; plots &rarr;</span>
         </a>
       </div>
     </div>
@@ -165,8 +165,8 @@ $sponsoredHome = $sponsoredHome ?? [];
           </svg>
         </span>
         <div>
-          <div class="b-hero-pillar__title">Local Businesses</div>
-          <div class="b-hero-pillar__sub">Cafés, shops and more</div>
+          <div class="b-hero-pillar__title">Property &amp; vehicles</div>
+          <div class="b-hero-pillar__sub">Houses, cars, land and more</div>
         </div>
       </a>
 
@@ -222,7 +222,7 @@ $sponsoredHome = $sponsoredHome ?? [];
     <div class="b-why-grid">
       <!-- Left Column: Editorial Headline + 3 Circular Stat Badges -->
       <div>
-        <div class="b-section__eyebrow">Company-Operated Directory</div>
+        <div class="b-section__eyebrow">Verified Broker Listings</div>
         <h2 style="font-size: clamp(1.45rem, 2.6vw, 2.15rem); line-height: 1.18;">
           Why Residents Choose Bulbula.et for Everyday Local Discovery
         </h2>
@@ -247,8 +247,8 @@ $sponsoredHome = $sponsoredHome ?? [];
                 <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
               </svg>
             </div>
-            <div class="b-why-stat__num b-tabular">EAT</div>
-            <div class="b-why-stat__label">Live Opening Hours</div>
+            <div class="b-why-stat__num b-tabular">ASAP</div>
+            <div class="b-why-stat__label">Broker questions answered</div>
           </div>
 
           <div>
@@ -287,9 +287,9 @@ $sponsoredHome = $sponsoredHome ?? [];
             </svg>
           </div>
           <div>
-            <h3 style="font-size: var(--text-base);">Real-Time Open / Closed Status</h3>
+            <h3 style="font-size: var(--text-base);">Offer, price and availability</h3>
             <p style="font-size: var(--text-xs); color: var(--neutral-600); margin-top: 0.2rem;">
-              Computed live in Addis Ababa time (EAT), including 24/7 emergency clinics and pharmacies.
+              For sale or for rent, with the asking price, the item's attributes and whether it is still available.
             </p>
           </div>
         </div>
@@ -324,7 +324,7 @@ $sponsoredHome = $sponsoredHome ?? [];
           <h2 style="font-size: clamp(1.35rem, 2.4vw, 1.85rem);">Top Categories</h2>
         </div>
         <p style="font-size: var(--text-xs); color: var(--neutral-600); max-width: 44ch;">
-          From medical clinics and pharmacies to specialty coffee roasters and supermarkets across Bole Bulbula.
+          Houses, apartments, cars, land and commercial space across Bole Bulbula.
         </p>
       </div>
 
@@ -337,15 +337,12 @@ $sponsoredHome = $sponsoredHome ?? [];
 
             <div class="b-dest-card__top">
               <span class="b-dest-card__pill b-tabular">
-                <?= (int) ($cat['published_branch_count'] ?? 0) ?> <?= ((int) ($cat['published_branch_count'] ?? 0) === 1) ? 'Branch' : 'Branches' ?>
+                <?= (int) ($cat['published_branch_count'] ?? 0) ?> <?= ((int) ($cat['published_branch_count'] ?? 0) === 1) ? 'listing' : 'listings' ?>
               </span>
             </div>
 
             <div class="b-dest-card__bottom">
               <div class="b-dest-card__title"><?= View::e($cat['name_en']) ?></div>
-              <?php if (!empty($cat['name_am'])): ?>
-                <div class="b-dest-card__amharic b-lang-am" lang="am"><?= View::e($cat['name_am']) ?></div>
-              <?php endif; ?>
               <?php if (!empty($cat['description_en'])): ?>
                 <span class="b-dest-card__desc"><?= View::e($cat['description_en']) ?></span>
               <?php endif; ?>
@@ -482,10 +479,10 @@ $sponsoredHome = $sponsoredHome ?? [];
       <!-- Column 1: Tinted Summary CTA Card -->
       <div class="b-package-cta-card">
         <div>
-          <div class="b-section__eyebrow">Local Geography</div>
-          <h2 style="font-size: var(--text-2xl); margin-top: 0.25rem;">Bole Bulbula Corridors</h2>
+          <div class="b-section__eyebrow">Areas</div>
+          <h2 style="font-size: var(--text-2xl); margin-top: 0.25rem;">Listings by area</h2>
           <p style="font-size: var(--text-sm); color: var(--neutral-700); margin-top: var(--space-2);">
-            Explore verified clinics, cafes, and everyday services organized by neighborhood sub-area across Bole Bulbula.
+            Browse available homes, cars and land organised by neighbourhood across Bole Bulbula.
           </p>
         </div>
         <div>
@@ -512,17 +509,14 @@ $sponsoredHome = $sponsoredHome ?? [];
               </svg>
             </span>
             <span class="b-dest-card__pill b-tabular">
-              <?= (int) ($area['published_branch_count'] ?? 0) ?> Branches
+              <?= (int) ($area['published_branch_count'] ?? 0) ?> listings
             </span>
           </div>
 
           <div class="b-dest-card__bottom">
             <div class="b-dest-card__title"><?= View::e($area['name_en']) ?></div>
-            <?php if (!empty($area['name_am'])): ?>
-              <div class="b-dest-card__amharic b-lang-am" lang="am"><?= View::e($area['name_am']) ?></div>
-            <?php endif; ?>
             <span class="b-dest-card__desc">
-              Explore verified clinics, pharmacies, coffee roasters, and supermarkets serving <?= View::e($area['name_en']) ?>.
+              Browse verified listings — homes, cars, land and equipment — in <?= View::e($area['name_en']) ?>.
             </span>
           </div>
         </a>

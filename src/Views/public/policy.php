@@ -44,13 +44,13 @@ $policyTabs = [
           <span class="b-badge b-badge--orange">Permission and editorial controls</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Permissioned Editorial Onboarding Standard</h2>
           <p>
-            Bulbula.et is a company-operated local business directory focused on Bole Bulbula, Addis Ababa. Unlike scraped directories, no business or branch listing can be published without a linked, active <strong>GRANTED Business Permission Record</strong> collected by our Addis Ababa operations staff via recorded field visit, signed form, or verified representative confirmation.
+            Bulbula.et is a company-operated listings marketplace focused on Bole Bulbula, Addis Ababa. Unlike scraped directories, no business or branch listing can be published without a linked, active <strong>GRANTED Business Permission Record</strong> collected by our Addis Ababa operations staff via recorded field visit, signed form, or verified representative confirmation.
           </p>
         </div>
         <div>
-          <h3 style="margin-bottom: var(--space-2);">Business vs. Branch Fact Separation</h3>
+          <h3 style="margin-bottom: var(--space-2);">Broker vs. listing fact separation</h3>
           <p>
-            Brand-level facts (English &amp; Amharic name, primary category, and brand summary) are stored on the parent Business, while physical operating facts (corridor area, landmark, GPS coordinates, phone number, opening hours, and reviews) belong strictly to each individual Branch.
+            Broker-level facts (name, primary category and summary) are stored once on the broker record, while each listing keeps its own offer, price, item attributes, area, landmark and photos.
           </p>
         </div>
       <?php elseif ($topic === 'verification'): ?>
@@ -62,9 +62,9 @@ $policyTabs = [
           </p>
         </div>
         <div>
-          <h3 style="margin-bottom: var(--space-2);">Honest opening hours</h3>
+          <h3 style="margin-bottom: var(--space-2);">Honest prices and availability</h3>
           <p>
-            Bulbula.et never guesses opening hours. Live <em>Open Now / Closed Now</em> badges in Addis Ababa time (`EAT`) appear only when structured weekly hours (`KNOWN`) have been verified by staff; otherwise the branch is transparently labeled <em>Hours Not Recorded</em> or <em>By Appointment</em>.
+            Bulbula.et never invents a price. When a broker has not supplied one the listing reads <em>Price on request</em>. Each listing is either <em>for sale</em> or <em>for rent</em>, and once it is sold or rented it leaves the marketplace but its record and final price stay in the archive.
           </p>
         </div>
       <?php elseif ($topic === 'sponsorship'): ?>
@@ -112,9 +112,9 @@ $policyTabs = [
       <?php elseif ($topic === 'terms'): ?>
         <div>
           <span class="b-badge b-badge--orange">Terms of use</span>
-          <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Bulbula.et Directory Terms of Service</h2>
+          <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Bulbula.et Terms of Service</h2>
           <p>
-            By using Bulbula.et on Web or Telegram Mini App, you agree to use directory contact details and landmarks for lawful personal discovery in Addis Ababa, and not to scrape, republish, or submit fraudulent reviews or false correction reports.
+            By using Bulbula.et on Web or Telegram Mini App, you agree to use listing details and landmarks for lawful personal discovery in Addis Ababa, and not to scrape, republish, or submit fraudulent reviews or false correction reports.
           </p>
         </div>
       <?php else: ?>
@@ -122,7 +122,7 @@ $policyTabs = [
           <span class="b-badge b-badge--orange">Bole Bulbula pilot</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">1. Company-Operated Local Coverage</h2>
           <p>
-            Bulbula.et is a company-operated local business discovery platform serving Bole Bulbula, Addis Ababa (93 Mazoria, Mariam Mazoria, Bulbula Condominiums, and Gorge / Airport Side). Every listing goes through permissioned onboarding, duplicate checking, and quality control by our operations team.
+            Bulbula.et is a company-operated listings marketplace serving Bole Bulbula, Addis Ababa (93 Mazoria, Mariam Mazoria, Bulbula Condominiums, and Gorge / Airport Side). Every listing goes through permissioned onboarding, duplicate checking, and quality control by our operations team.
           </p>
         </div>
         <div>

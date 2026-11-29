@@ -19,8 +19,8 @@ $flashError   = Session::flash('error');
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <!-- Official Telegram Mini App bridge; only fresh server-verified initData may authenticate a previously linked Customer. -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <title><?= View::e($pageTitle ?? 'Bulbula.et — Bole Bulbula Local Business Directory') ?></title>
-  <meta name="description" content="<?= View::e($metaDescription ?? 'Verified local business directory for Bole Bulbula, Addis Ababa.') ?>">
+  <title><?= View::e($pageTitle ?? 'Bulbula.et — Houses, cars and land for sale or rent') ?></title>
+  <meta name="description" content="<?= View::e($metaDescription ?? 'Verified broker listings for sale and rent across Addis Ababa.') ?>">
   <?php if ($canonicalHref !== null): ?>
     <link rel="canonical" href="<?= View::e($canonicalHref) ?>">
   <?php endif; ?>
