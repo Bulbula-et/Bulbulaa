@@ -13,6 +13,7 @@ use Bulbula\Core\Session;
 use Bulbula\Core\View;
 use Bulbula\Services\AuditService;
 use Bulbula\Services\ConfigurationService;
+use Bulbula\Services\DiagnosticsService;
 use Bulbula\Services\StaffAuthService;
 
 /**
@@ -23,7 +24,8 @@ final class SettingsController
     public function __construct(
         private readonly StaffAuthService $staffAuth = new StaffAuthService(),
         private readonly AuditService $auditService = new AuditService(),
-        private readonly ConfigurationService $configuration = new ConfigurationService()
+        private readonly ConfigurationService $configuration = new ConfigurationService(),
+        private readonly DiagnosticsService $diagnostics = new DiagnosticsService()
     ) {}
 
     public function index(Request $request): Response
@@ -31,12 +33,25 @@ final class SettingsController
         $role   = $this->staffAuth->currentRole();
         $rawEnv = $this->configuration->safeSnapshot();
 
+        $canManage = $role->canApproveCampaigns();
+        $diagnostics = null;
+        if ($canManage) {
+            $lookupId = trim((string) $request->input('error', ''));
+            $diagnostics = [
+                'schema'    => $this->diagnostics->schemaStatus(),
+                'errors'    => $this->diagnostics->recentErrors(8),
+                'lookup'    => $lookupId !== '' ? $this->diagnostics->findError($lookupId) : null,
+                'lookup_id' => $lookupId,
+            ];
+        }
+
         $html = View::render('staff/settings', [
             'pageTitle' => 'System, Auth & SMTP Settings (Zero-Restart) — Staff Console',
             'activeNav' => 'settings',
             'staff'     => $this->staffAuth->currentStaff(),
-            'canManage' => $role->canApproveCampaigns(),
+            'canManage' => $canManage,
             'envConfig' => $rawEnv,
+            'diagnostics' => $diagnostics,
         ], 'staff');
 
         return Response::html($html);

@@ -11,6 +11,7 @@ $mail = $env['mail'] ?? [];
 $strictAccess = !empty($sec['require_staff_login']);
 $identityConfigured = !empty($auth['google_client_id']) || !empty($auth['telegram_bot_token_is_set']);
 $mailConfigured = !empty($mail['host']) && !empty($mail['from_email']);
+$diagnostics = $diagnostics ?? null;
 ?>
 <?php if (!$canManage): ?>
   <section class="b-settings-denied"><strong>Administrator authorization required</strong><p>System, authentication, and delivery configuration is restricted to authenticated Administrators.</p></section>
@@ -73,4 +74,74 @@ $mailConfigured = !empty($mail['host']) && !empty($mail['from_email']);
     <header class="b-settings-card__head"><div class="b-settings-card__title"><span class="b-settings-card__index">4</span><div><h2>Email transport test</h2><p>Send only to an approved test mailbox. Transport acceptance does not prove inbox delivery; confirm receipt and authentication headers with the mailbox owner. Limited to three attempts per hour.</p></div></div></header>
     <form action="/staff/settings/test-email" method="POST" class="b-settings-test"><?= Csrf::field() ?><div><label class="b-label" for="cfg-test-email">Test recipient</label><input id="cfg-test-email" type="email" name="test_email" class="b-input" placeholder="recipient@example.com" autocomplete="off" required></div><button type="submit" class="b-btn b-btn--outline">Send delivery test</button></form>
   </section>
+
+  <?php if (is_array($diagnostics)): ?>
+  <section class="b-card b-settings-card" style="margin-top:16px" id="runtime-health">
+    <header class="b-settings-card__head">
+      <div class="b-settings-card__title"><span class="b-settings-card__index">5</span><div><h2>Runtime health and recent server errors</h2><p>What the application is connected to, whether the schema matches this code, and the last failures behind any “Something went wrong” page.</p></div></div>
+      <span class="b-settings-card__state"><?= (int) $diagnostics['schema']['pending'] === 0 ? 'Schema current' : (int) $diagnostics['schema']['pending'] . ' migration item(s) pending' ?></span>
+    </header>
+
+    <div class="b-diag-meta">
+      <div><span>Database</span><strong><?= View::e((string) $diagnostics['schema']['database']) ?></strong></div>
+      <div><span>Server</span><strong><?= View::e((string) $diagnostics['schema']['server']) ?></strong></div>
+      <div><span>Driver</span><strong><?= View::e((string) $diagnostics['schema']['driver']) ?></strong></div>
+    </div>
+
+    <ul class="b-diag-checks">
+      <?php foreach ($diagnostics['schema']['checks'] as $check): ?>
+        <li class="<?= $check['ok'] ? 'is-ok' : 'is-missing' ?>">
+          <strong><?= View::e((string) $check['label']) ?></strong>
+          <span><?= View::e((string) $check['detail']) ?></span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+
+    <?php if ((int) $diagnostics['schema']['pending'] > 0): ?>
+      <p class="b-diag-hint">The database is older than this code. Either run <code>php database/migrate.php migrate</code> on the server, or import the matching file from <code>database/patches/</code> in phpMyAdmin.</p>
+    <?php endif; ?>
+
+    <form action="/staff/settings#runtime-health" method="GET" class="b-diag-lookup">
+      <label class="b-label" for="diag-error-id">Explain a reference id from the error page</label>
+      <input id="diag-error-id" type="text" name="error" class="b-input" value="<?= View::e((string) ($diagnostics['lookup_id'] ?? '')) ?>" placeholder="e.g. d72ee93987e8d1af04760ea3fc8c9f07" autocomplete="off" spellcheck="false">
+      <button type="submit" class="b-btn b-btn--outline">Look up</button>
+    </form>
+
+    <?php if (($diagnostics['lookup_id'] ?? '') !== ''): ?>
+      <?php if (is_array($diagnostics['lookup'])): ?>
+        <?php $hit = $diagnostics['lookup']; ?>
+        <div class="b-diag-hit">
+          <p><strong><?= View::e((string) $hit['class']) ?></strong> at <code><?= View::e((string) $hit['file']) ?>:<?= (int) $hit['line'] ?></code></p>
+          <p><?= View::e((string) $hit['method']) ?> <?= View::e((string) $hit['path']) ?> · <?= View::e((string) $hit['datetime']) ?></p>
+          <?php if ($hit['driver_code'] !== 0 || $hit['sqlstate'] !== ''): ?>
+            <p>SQLSTATE <?= View::e((string) $hit['sqlstate']) ?> · driver <?= (int) $hit['driver_code'] ?></p>
+          <?php endif; ?>
+          <?php if (($hit['reading'] ?? '') !== ''): ?><p class="b-diag-hint"><?= View::e((string) $hit['reading']) ?></p><?php endif; ?>
+        </div>
+      <?php else: ?>
+        <p class="b-diag-hint">No entry with that reference in the current log. It may have been rotated away, or the failure happened before logging started.</p>
+      <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (($diagnostics['errors'] ?? []) === []): ?>
+      <p class="b-diag-hint">No server exceptions recorded. If a page still fails, the failure is likely being served from the browser cache — reload with Ctrl/Cmd + Shift + R.</p>
+    <?php else: ?>
+      <div class="b-table-wrap b-diag-table-wrap">
+        <table class="b-table b-diag-table">
+          <thead><tr><th>When</th><th>Request</th><th>Where</th><th>Cause</th></tr></thead>
+          <tbody>
+          <?php foreach ($diagnostics['errors'] as $entry): ?>
+            <tr>
+              <td class="b-diag-when"><?= View::e(substr((string) $entry['datetime'], 0, 19)) ?></td>
+              <td class="b-diag-ref"><a href="/staff/settings?error=<?= View::e(rawurlencode((string) $entry['request_id'])) ?>#runtime-health"><code><?= View::e(substr((string) $entry['request_id'], 0, 12)) ?></code></a></td>
+              <td class="b-diag-where"><?= View::e((string) $entry['method']) ?> <?= View::e((string) $entry['path']) ?></td>
+              <td class="b-diag-cause"><strong><?= View::e((string) $entry['class']) ?></strong><span><?= View::e(basename((string) $entry['file'])) ?>:<?= (int) $entry['line'] ?><?= $entry['driver_code'] !== 0 ? ' · driver ' . (int) $entry['driver_code'] : '' ?></span></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
 <?php endif; ?>
