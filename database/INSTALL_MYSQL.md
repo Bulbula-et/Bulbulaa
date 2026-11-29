@@ -198,3 +198,70 @@ If you see the **plain-text** message “Bulbula.et is temporarily unavailable w
 production configuration is completed.”, that is a different guard: `app.env` is
 `production` but a production setting is unsafe (secret too short, staff login or 2FA gate
 off, debug on, or `database.driver` not `mysql`). The health check lists the exact problems.
+
+---
+
+## 8. Upgrading an existing V1 database to the listings release
+
+Symptom (from `php tools/healthcheck.php`): the base tables exist and hold data, but
+
+```
+FAIL all 26 application tables      missing: listing_status_history
+FAIL column categories.listing_profile    schema is older than this code
+FAIL column branches.offer_type           schema is older than this code
+FAIL column branches.price_amount         schema is older than this code
+FAIL column branches.availability_status  schema is older than this code
+FAIL column branches.final_price_amount   schema is older than this code
+```
+
+The database was built before the listing release. **Do not re-import the schema** — that
+would be a fresh install and you would lose data. Apply the migrations, which are additive
+and guarded (they only add what is missing):
+
+```bash
+php database/migrate.php status     # 12 migrations: baseline + 8 account/email + 3 listing
+php database/migrate.php migrate
+php tools/healthcheck.php           # must end with 0 failure(s)
+```
+
+`migrate` records every version in `schema_migrations` and preserves all rows. The baseline
+migration only verifies that the core tables exist — it never drops anything.
+
+### After the upgrade
+
+1. **Reload the site.** Existing listings render with `For sale` and `Price on request`
+   until you fill in the real offer and price.
+2. **Give the categories their item family** (the migration defaults everything to
+   `GENERIC`, which means “no property/vehicle fields”):
+
+   ```sql
+   SELECT id, parent_id, slug, name_en FROM categories ORDER BY id;
+   ```
+
+   Then, matching your own slugs:
+
+   ```sql
+   UPDATE categories SET listing_profile = 'PROPERTY'
+    WHERE slug IN ('property', 'houses-for-sale', 'apartments-for-rent', 'commercial-space');
+   UPDATE categories SET listing_profile = 'VEHICLE'
+    WHERE slug IN ('vehicles', 'cars-for-sale', 'cars-for-rent', 'trucks-buses');
+   UPDATE categories SET listing_profile = 'LAND'
+    WHERE slug IN ('land-plots', 'residential-land', 'commercial-land');
+   -- everything else stays GENERIC
+   ```
+
+3. **Optional: give pre-existing listings a first timeline entry** so the history page is
+   not empty for them:
+
+   ```sql
+   INSERT INTO listing_status_history
+       (branch_id, event_type, from_publication_status, to_publication_status,
+        from_availability_status, to_availability_status, actor_type, reason_code, notes)
+   SELECT br.id, 'CREATED', NULL, br.publication_status, NULL, br.availability_status,
+          'SYSTEM', 'BACKFILL', 'Baseline record created during the listings upgrade'
+   FROM branches br
+   WHERE NOT EXISTS (SELECT 1 FROM listing_status_history h WHERE h.branch_id = br.id);
+   ```
+
+4. Open `/staff/listings` and set offer, price and item attributes on the existing rows,
+   then continue with normal QC/publish.
