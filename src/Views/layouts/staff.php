@@ -38,7 +38,7 @@ $navGroups = [
   'Operations' => [
     ['moderation','/staff/moderation','Moderation'], ['reports','/staff/reports','Reports'], ['campaigns','/staff/campaigns','Campaigns'], ['analytics','/staff/analytics','Analytics'],
   ],
-  'Directory setup' => [
+  'Catalogue setup' => [
     ['taxonomy','/staff/taxonomy','Taxonomy'], ['locations','/staff/locations','Locations'],
   ],
 ];

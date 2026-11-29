@@ -44,7 +44,7 @@ final class PolicyPageController
         $baseUrl    = rtrim((string) Config::get('app.url', 'https://bulbula.et'), '/');
         $categories = $this->taxonomyRepo->getFullTree(true);
         $areas      = $this->areaRepo->listAll(true);
-        $branches   = $this->branchRepo->listPublishedForHome(200);
+        $branches   = $this->branchRepo->listForSitemap(2000);
 
         $paths = ['/', '/search', '/categories', '/areas', '/nearby', '/about'];
         foreach ($categories as $cat) {

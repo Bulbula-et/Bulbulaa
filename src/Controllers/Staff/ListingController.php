@@ -10,6 +10,8 @@ use Bulbula\Core\Session;
 use Bulbula\Core\View;
 use Bulbula\Repositories\AreaRepository;
 use Bulbula\Repositories\BranchRepository;
+use Bulbula\Repositories\BusinessRepository;
+use Bulbula\Repositories\ListingHistoryRepository;
 use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\TaxonomyRepository;
 use Bulbula\Services\MediaLifecycleService;
@@ -28,21 +30,95 @@ final class ListingController
         private readonly TaxonomyRepository $taxonomyRepo = new TaxonomyRepository(),
         private readonly AreaRepository $areaRepo = new AreaRepository(),
         private readonly MediaLifecycleService $mediaLifecycle = new MediaLifecycleService(),
-        private readonly ListingLifecycleService $lifecycle = new ListingLifecycleService()
+        private readonly ListingLifecycleService $lifecycle = new ListingLifecycleService(),
+        private readonly BusinessRepository $businessRepo = new BusinessRepository(),
+        private readonly ListingHistoryRepository $historyRepo = new ListingHistoryRepository()
     ) {}
 
     public function index(Request $request): Response
     {
-        $branches=$this->branchRepo->listAllForStaffConsole(50);
-        foreach($branches as &$branch)$branch['active_media']=$this->mediaRepo->listActiveForBranch((int)$branch['branch_id']);
+        $filters = [
+            'availability' => (string) $request->query('availability', 'ACTIVE'),
+            'offer_type'   => (string) $request->query('offer_type', ''),
+            'publication'  => (string) $request->query('publication', ''),
+            'q'            => (string) $request->query('q', ''),
+        ];
+        $branches = $this->branchRepo->listAllForStaffConsole(50, $filters);
+        $branchIds = array_map(static fn(array $b): int => (int) $b['branch_id'], $branches);
+        $timelines = $this->historyRepo->latestForListings($branchIds, 1);
+        foreach ($branches as &$branch) {
+            $branch['active_media'] = $this->mediaRepo->listActiveForBranch((int) $branch['branch_id']);
+            $branch['latest_history'] = $timelines[(int) $branch['branch_id']][0] ?? null;
+        }
         unset($branch);
+
+        $archiveCount = $this->branchRepo->countByAvailabilityScope('ARCHIVED');
+        $activeCount  = $this->branchRepo->countByAvailabilityScope('ACTIVE');
+
         $html = View::render('staff/listings', [
-            'pageTitle'  => 'Listings & Permission Registry — Staff Console',
-            'activeNav'  => 'listings',
-            'staff'      => $this->staffAuth->currentStaff(),
-            'branches'   => $branches,
-            'categories' => $this->taxonomyRepo->getFullTree(false),
-            'areas'      => $this->areaRepo->listAll(false),
+            'pageTitle'    => 'Listings & Inventory — Staff Console',
+            'activeNav'    => 'listings',
+            'staff'        => $this->staffAuth->currentStaff(),
+            'branches'     => $branches,
+            'categories'   => $this->taxonomyRepo->getFullTree(false),
+            'areas'        => $this->areaRepo->listAll(false),
+            'brokers'      => $this->businessRepo->listForSelect(),
+            'filters'      => $filters,
+            'archive_total'=> $archiveCount,
+            'active_total' => $activeCount,
+        ], 'staff');
+
+        return Response::html($html);
+    }
+
+    /** Reserve, release, sell, rent or withdraw a listing (inventory axis). */
+    public function changeInventory(Request $request): Response
+    {
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) {
+            Session::flash('error', 'Security token expired.');
+            return Response::redirect('/staff/listings');
+        }
+
+        $staff = $this->staffAuth->currentStaff();
+        $target = strtoupper(trim((string) $request->input('target_status', '')));
+        $result = $this->lifecycle->changeAvailability(
+            (int) $request->param('branch_id', 0),
+            $target,
+            [
+                'reason_code'         => (string) $request->input('reason_code', ''),
+                'notes'               => (string) $request->input('notes', ''),
+                'final_price_amount'  => (string) $request->input('final_price_amount', ''),
+                'final_price_currency'=> (string) $request->input('final_price_currency', 'ETB'),
+            ],
+            (int) ($staff['id'] ?? 0)
+        );
+
+        Session::flash($result['ok'] ? 'success' : 'error', $result['ok']
+            ? (string) ($result['message'] ?? 'Listing inventory updated.')
+            : (string) $result['error']);
+
+        $returnTo = (string) $request->input('return_to', '/staff/listings');
+        if (!str_starts_with($returnTo, '/staff/listings')) {
+            $returnTo = '/staff/listings';
+        }
+        return Response::redirect($returnTo);
+    }
+
+    /** Full timeline for one listing (audit of everything that happened). */
+    public function history(Request $request): Response
+    {
+        $branchId = (int) $request->param('branch_id', 0);
+        $branch = $this->branchRepo->findByIdForStaff($branchId);
+        if ($branch === null) {
+            return Response::html(View::renderStandaloneError(404, 'Listing Not Found', 'That listing record does not exist.'), 404);
+        }
+
+        $html = View::render('staff/listing-history', [
+            'pageTitle' => 'Listing record — ' . (string) $branch['branch_name_en'],
+            'activeNav' => 'listings',
+            'staff'     => $this->staffAuth->currentStaff(),
+            'branch'    => $branch,
+            'timeline'  => $this->historyRepo->forListing($branchId, 200),
         ], 'staff');
 
         return Response::html($html);

@@ -103,6 +103,8 @@ return [
     ['POST', '/staff/listings/create',               ['Staff\ListingController', 'create'], ['access' => 'authenticated']],            // C-19 Create prospect/draft + Permission
     ['POST', '/staff/listings/{branch_id}/update',   ['Staff\ListingController', 'update'], ['access' => 'authenticated']],            // C-20 Edit Business/Branch attributes
     ['POST', '/staff/listings/{branch_id}/lifecycle',['Staff\ListingController', 'lifecycle'], ['access' => 'authenticated']],         // C-20 Audited close/unpublish/reopen workflow
+    ['POST', '/staff/listings/{branch_id}/inventory',['Staff\ListingController', 'changeInventory'], ['access' => 'authenticated']],   // Reserve / sell / rent / withdraw / re-open (records retained)
+    ['GET',  '/staff/listings/{branch_id}/history',  ['Staff\ListingController', 'history'], ['access' => 'authenticated']],            // Append-only listing timeline
     ['POST', '/staff/listings/{branch_id}/media',    ['Staff\ListingController', 'uploadMedia'], ['access' => 'authenticated']],       // C-22 Replace permitted Branch cover
     ['POST', '/staff/listings/{branch_id}/media/{media_id}/remove', ['Staff\ListingController', 'removeMedia'], ['access' => 'authenticated']], // C-22 Audited media removal
     ['POST', '/staff/listings/{branch_id}/permission/revoke', ['Staff\ListingController', 'revokePermission'], ['access' => 'authenticated']], // C-22 Permission withdrawal cleanup

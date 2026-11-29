@@ -47,6 +47,12 @@ final class DashboardController
             'summary'   => $summary,
             'gates'     => $gates,
             'branches'  => $this->branchRepo->listAllForStaffConsole(15),
+            'inventory' => [
+                'active' => $this->branchRepo->countByAvailabilityScope('ACTIVE'),
+                'sold'   => $this->branchRepo->countByAvailabilityScope('SOLD'),
+                'rented' => $this->branchRepo->countByAvailabilityScope('RENTED'),
+                'closed' => $this->branchRepo->countByAvailabilityScope('ARCHIVED'),
+            ],
         ], 'staff');
 
         return Response::html($html);

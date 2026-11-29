@@ -2,8 +2,9 @@
 /config/env.local.json
 /config/env.local.json.tmp.*
 
-# Composer dependencies and local test-analysis caches
-/vendor/
+# Composer dependencies are committed deliberately so a `git pull` on the
+# deployment target also refreshes vendor/ (no composer run required there).
+# Keep only local test-analysis caches out of version control.
 /.phpunit.cache/
 /.phpstan.cache/
 

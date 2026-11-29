@@ -8,6 +8,8 @@ use Bulbula\Domain\Policies\PublicationGate;
 use Bulbula\Domain\Policies\QcReviewPolicy;
 use Bulbula\Repositories\BranchRepository;
 use Bulbula\Repositories\BusinessRepository;
+use Bulbula\Repositories\ListingHistoryRepository;
+use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\PermissionRepository;
 use Bulbula\Repositories\StaffRepository;
 use Throwable;
@@ -23,6 +25,8 @@ final class ListingOpsService
         private readonly BranchRepository $branchRepo = new BranchRepository(),
         private readonly PermissionRepository $permissionRepo = new PermissionRepository(),
         private readonly StaffRepository $staffRepo = new StaffRepository(),
+        private readonly MediaRepository $mediaRepo = new MediaRepository(),
+        private readonly ListingHistoryRepository $history = new ListingHistoryRepository(),
         private readonly AuditService $auditService = new AuditService()
     ) {}
 
@@ -50,7 +54,11 @@ final class ListingOpsService
         $businessId = (int)$branch['business_id'];
         $business = $this->businessRepo->findById($businessId);
         $permission = $this->permissionRepo->findActiveForBusiness($businessId);
-        if ($permission === null) return ['ok'=>false, 'errors'=>['Cannot record quality control or publish without a granted business permission record.']];
+        if ($permission === null) return ['ok'=>false, 'errors'=>['Cannot record quality control or publish without a granted authority-to-list record.']];
+
+        if ($outcome === 'PASSED' && $this->mediaRepo->listActiveForBranch($branchId) === []) {
+            return ['ok'=>false, 'errors'=>['Publish blocked: add at least one listing photo before passing quality control.']];
+        }
 
         $pdo = Database::pdo();
         try {
@@ -67,6 +75,16 @@ final class ListingOpsService
                 $this->branchRepo->updateStatusAndVerification($branchId, 'PUBLISHED', true, (int)$permission['id'], $reviewerStaffId);
                 Database::execute("UPDATE businesses SET lifecycle_status='PUBLISHED',updated_at=CURRENT_TIMESTAMP WHERE id=:id", [':id'=>$businessId]);
                 $this->auditService->logStaffAction($reviewerStaffId, 'BRANCH_QC_PASSED_AND_PUBLISHED', 'branch', $branchId, ['publication_status'=>$branch['publication_status']], ['publication_status'=>'PUBLISHED','is_verified'=>1,'qc_id'=>$qcId,'prepared_by'=>$preparerId,'self_review_fallback'=>$selfReview], $notes);
+                $this->history->append(
+                    $branchId,
+                    ListingHistoryRepository::EVENT_QC_PASSED,
+                    ['publication' => (string) $branch['publication_status'], 'availability' => (string) ($branch['availability_status'] ?? 'AVAILABLE')],
+                    ['publication' => 'PUBLISHED', 'availability' => (string) ($branch['availability_status'] ?? 'AVAILABLE')],
+                    'STAFF',
+                    $reviewerStaffId,
+                    null,
+                    $notes !== '' ? $notes : null
+                );
                 $pdo->commit();
                 return ['ok'=>true, 'published'=>true, 'violations'=>[]];
             }
@@ -74,6 +92,16 @@ final class ListingOpsService
             $newStatus = $outcome === 'RETURNED_FOR_FIXES' ? 'DRAFT' : 'PENDING_QC';
             $this->branchRepo->updateStatusAndVerification($branchId, $newStatus, false, (int)$permission['id'], $reviewerStaffId);
             $this->auditService->logStaffAction($reviewerStaffId, 'BRANCH_QC_RECORDED', 'branch', $branchId, ['publication_status'=>$branch['publication_status']], ['publication_status'=>$newStatus,'outcome'=>$outcome,'qc_id'=>$qcId,'prepared_by'=>$preparerId,'self_review_fallback'=>$selfReview], $notes);
+            $this->history->append(
+                $branchId,
+                $outcome === 'REJECTED' ? ListingHistoryRepository::EVENT_QC_REJECTED : ListingHistoryRepository::EVENT_QC_RETURNED,
+                ['publication' => (string) $branch['publication_status'], 'availability' => (string) ($branch['availability_status'] ?? 'AVAILABLE')],
+                ['publication' => $newStatus, 'availability' => (string) ($branch['availability_status'] ?? 'AVAILABLE')],
+                'STAFF',
+                $reviewerStaffId,
+                null,
+                $notes !== '' ? $notes : null
+            );
             $pdo->commit();
             return ['ok'=>true, 'published'=>false, 'violations'=>$gateEval['violations']];
         } catch (Throwable $e) {

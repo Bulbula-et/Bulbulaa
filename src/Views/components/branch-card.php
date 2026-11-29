@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 use Bulbula\Core\View;
+use Bulbula\Domain\Enums\AvailabilityStatus;
+use Bulbula\Domain\Enums\OfferType;
+use Bulbula\Domain\ValueObjects\ListingPrice;
 
 /**
  * Cloned 2-in-a-Row Visual Business Card (Agriplant "Featured Products" & Image 2 "Featured Events").
@@ -10,7 +13,10 @@ use Bulbula\Core\View;
  * - Bottom row: Location pin & Area on left + Square Orange Action button on right
  */
 $b = $branch ?? [];
-$openNow = $b['open_now'] ?? ['state' => 'UNKNOWN', 'badge_label' => 'Hours Not Recorded', 'css_modifier' => 'unknown'];
+$price        = ListingPrice::fromRow($b);
+$offer        = OfferType::tryFrom((string) ($b['offer_type'] ?? '')) ?? OfferType::SALE;
+$availability = AvailabilityStatus::tryFrom((string) ($b['availability_status'] ?? '')) ?? AvailabilityStatus::AVAILABLE;
+$chips        = $b['attribute_summary'] ?? [];
 $isVerified = !empty($b['is_verified']);
 $url = $b['canonical_url'] ?? ('/b/' . ($b['business_slug'] ?? '') . '/' . ($b['branch_slug'] ?? ''));
 $actionEndpoint = $url . '/act';
@@ -39,7 +45,7 @@ if (!str_starts_with($returnTo, '/')) $returnTo = $url;
           <input type="hidden" name="branch_id" value="<?= (int) ($b['branch_id'] ?? $b['id'] ?? 0) ?>">
           <input type="hidden" name="business_id" value="<?= (int) ($b['business_id'] ?? 0) ?>">
           <input type="hidden" name="return_to" value="<?= View::e($returnTo) ?>">
-          <button type="submit" class="b-save-toggle<?= $isSaved ? ' is-saved' : '' ?>" data-save-toggle aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Remove ' : 'Save ' ?><?= View::e($b['branch_name_en'] ?? 'this place') ?><?= $isSaved ? ' from saved places' : '' ?>" title="<?= $isSaved ? 'Remove from saved places' : 'Save place' ?>">
+          <button type="submit" class="b-save-toggle<?= $isSaved ? ' is-saved' : '' ?>" data-save-toggle aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Remove ' : 'Save ' ?><?= View::e($b['branch_name_en'] ?? 'this listing') ?><?= $isSaved ? ' from saved listings' : '' ?>" title="<?= $isSaved ? 'Remove from saved listings' : 'Save listing' ?>">
             <svg class="b-save-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" data-lucide="bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             <span class="b-save-toggle__burst" aria-hidden="true"></span>
           </button>
@@ -50,10 +56,13 @@ if (!str_starts_with($returnTo, '/')) $returnTo = $url;
     <!-- Card Body: Status + Rating, Name & Full Unclamped Short Description -->
     <div class="b-card__body" style="margin-top: 0.45rem;">
       <div class="b-card__meta-top">
-        <span class="b-status-pill b-status-pill--<?= View::e($openNow['css_modifier']) ?>">
-          <span class="b-status-pill__dot"></span>
-          <span><?= View::e($openNow['badge_label']) ?></span>
-        </span>
+        <span class="b-badge b-badge--orange"><?= View::e($offer->label()) ?></span>
+        <?php if ($availability !== AvailabilityStatus::AVAILABLE): ?>
+          <span class="b-status-pill b-status-pill--<?= $availability->isClosed() ? 'closed' : 'open' ?>">
+            <span class="b-status-pill__dot"></span>
+            <span><?= View::e($availability->label()) ?></span>
+          </span>
+        <?php endif; ?>
 
         <?php if (!empty($b['published_review_count']) && (int) $b['published_review_count'] > 0): ?>
           <span class="b-rating b-tabular">
@@ -71,6 +80,18 @@ if (!str_starts_with($returnTo, '/')) $returnTo = $url;
       <?php if (!empty($b['branch_name_am']) || !empty($b['business_name_am'])): ?>
         <div class="b-card__amharic b-lang-am" lang="am">
           <?= View::e($b['branch_name_am'] ?? $b['business_name_am']) ?>
+        </div>
+      <?php endif; ?>
+
+      <div class="b-tabular" style="font-weight: 800; font-size: var(--text-base); color: var(--orange-700); margin-top: 0.15rem;">
+        <?= View::e($price->display()) ?>
+      </div>
+
+      <?php if ($chips !== []): ?>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem;">
+          <?php $shown = 0; foreach ($chips as $label => $value): if ($shown >= 3) break; $shown++; ?>
+            <span class="b-badge" style="font-size: 10px; font-weight: 600;"><?= View::e((string) $value) ?></span>
+          <?php endforeach; ?>
         </div>
       <?php endif; ?>
 

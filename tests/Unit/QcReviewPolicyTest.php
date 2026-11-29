@@ -6,13 +6,20 @@ use PHPUnit\Framework\TestCase;
 
 final class QcReviewPolicyTest extends TestCase
 {
-    private array $complete = ['permission_verified'=>true,'coordinates_checked'=>true,'category_checked'=>true];
+    private array $complete = ['permission_verified'=>true,'coordinates_checked'=>true,'category_checked'=>true,'price_terms_checked'=>true];
 
     public function testIndependentReviewerCanPassOnlyWithCompleteChecklist(): void
     {
         self::assertTrue(QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 11, true)['allowed']);
         $incomplete = $this->complete;
         $incomplete['coordinates_checked'] = false;
+        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11, true)['allowed']);
+    }
+
+    public function testPriceAndTermsMustBeConfirmedBeforePublication(): void
+    {
+        $incomplete = $this->complete;
+        $incomplete['price_terms_checked'] = false;
         self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11, true)['allowed']);
     }
 

@@ -3,8 +3,13 @@ declare(strict_types=1);
 
 namespace Bulbula\Services;
 
+use Bulbula\Domain\Enums\AvailabilityStatus;
 use Bulbula\Domain\Enums\CampaignStatus;
+use Bulbula\Domain\Enums\ListingProfile;
+use Bulbula\Domain\Enums\OfferType;
+use Bulbula\Domain\Policies\ListingClosurePolicy;
 use Bulbula\Domain\ValueObjects\Coordinates;
+use Bulbula\Domain\ValueObjects\ListingPrice;
 use Bulbula\Domain\ValueObjects\OpeningHours;
 use Bulbula\Repositories\AnalyticsRepository;
 use Bulbula\Repositories\AreaRepository;
@@ -41,6 +46,8 @@ final class DiscoveryService
         $categories = $this->taxonomyRepo->getFullTree(true);
         $areas      = $this->areaRepo->listAll(true);
         $branches   = $this->enrichBranches($this->branchRepo->listPublishedForHome(9), $customerId);
+        $forSale    = $this->enrichBranches($this->branchRepo->listPublishedForHome(6, 'SALE'), $customerId);
+        $forRent    = $this->enrichBranches($this->branchRepo->listPublishedForHome(6, 'RENT'), $customerId);
 
         $sponsoredHome = [];
         if ($this->gateRepo->isEnabled('D_39_PAID_CAMPAIGNS_ENABLED', true)) {
@@ -55,6 +62,8 @@ final class DiscoveryService
             'categories'     => $categories,
             'areas'          => $areas,
             'branches'       => $branches,
+            'for_sale'       => $forSale,
+            'for_rent'       => $forRent,
             'sponsored_home' => $sponsoredHome,
         ];
     }
@@ -62,13 +71,17 @@ final class DiscoveryService
     /**
      * C-02 Search payload with separated Sponsored Search Placement (C-16) and server-side query logging (C-28, C-38).
      */
+    /**
+     * @param array{offer_type?:string,price_min?:mixed,price_max?:mixed,bedrooms?:mixed,sort?:string} $filters
+     */
     public function search(
         string $rawQuery,
         ?string $categorySlug,
         ?string $areaSlug,
         bool $verifiedOnly,
         string $surface,
-        ?int $customerId = null
+        ?int $customerId = null,
+        array $filters = []
     ): array {
         $selectedCategory = $categorySlug ? $this->taxonomyRepo->findBySlug($categorySlug) : null;
         $selectedArea     = $areaSlug ? $this->areaRepo->findBySlug($areaSlug) : null;
@@ -76,7 +89,7 @@ final class DiscoveryService
         $categoryId = $selectedCategory ? (int) $selectedCategory['id'] : null;
         $areaId     = $selectedArea ? (int) $selectedArea['id'] : null;
 
-        $organicRows = $this->branchRepo->searchOrganic($rawQuery, $categoryId, $areaId, $verifiedOnly, 30);
+        $organicRows = $this->branchRepo->searchOrganic($rawQuery, $categoryId, $areaId, $verifiedOnly, 30, $filters);
         $organic     = $this->enrichBranches($organicRows, $customerId);
 
         // Log search query server-side (C-28, C-38: tracks zero-result queries for pilot ops)
@@ -111,6 +124,7 @@ final class DiscoveryService
             'selected_category' => $selectedCategory,
             'selected_area'     => $selectedArea,
             'verified_only'     => $verifiedOnly,
+            'filters'           => $this->normaliseFilters($filters),
             'organic_results'   => $organic,
             'sponsored_results' => $sponsoredSearch,
             'categories'        => $this->taxonomyRepo->getFullTree(true),
@@ -121,11 +135,15 @@ final class DiscoveryService
     /**
      * C-04 & C-06 Category / Subcategory / Category-by-Area page payload.
      */
+    /**
+     * @param array{offer_type?:string,price_min?:mixed,price_max?:mixed,bedrooms?:mixed,sort?:string} $filters
+     */
     public function getCategoryDestination(
         string $categorySlug,
         ?string $areaSlug,
         string $surface,
-        ?int $customerId = null
+        ?int $customerId = null,
+        array $filters = []
     ): ?array {
         $category = $this->taxonomyRepo->findBySlug($categorySlug);
         if ($category === null) {
@@ -144,7 +162,7 @@ final class DiscoveryService
         $areaId     = $area ? (int) $area['id'] : null;
 
         $organic = $this->enrichBranches(
-            $this->branchRepo->searchOrganic('', $categoryId, $areaId, false, 40),
+            $this->branchRepo->searchOrganic('', $categoryId, $areaId, false, 40, $filters),
             $customerId
         );
 
@@ -165,6 +183,7 @@ final class DiscoveryService
         return [
             'category'          => $category,
             'area'              => $area,
+            'filters'           => $this->normaliseFilters($filters),
             'organic_results'   => $organic,
             'sponsored_results' => $sponsoredCategory,
             'all_areas'         => $this->areaRepo->listAll(true),
@@ -214,9 +233,12 @@ final class DiscoveryService
         }
 
         $branchId = (int) $branch['branch_id'];
-        $this->analyticsRepo->incrementBranchAction($branchId, $surface, 'profile_views');
-
         $enriched = $this->enrichSingleBranch($branch, $customerId);
+
+        // Closed records are tombstones: readable by direct link, not part of discovery.
+        if (empty($enriched['is_closed'])) {
+            $this->analyticsRepo->incrementBranchAction($branchId, $surface, 'profile_views');
+        }
         $reviews  = $this->reviewRepo->listPublishedForBranch($branchId, 30);
 
         $customerActiveReview = null;
@@ -264,11 +286,134 @@ final class DiscoveryService
         }
         $row['services_list'] = $services;
 
+        // ---- Listing (broker inventory) presentation ----
+        $price = ListingPrice::fromRow($row);
+        $row['price']              = $price;
+        $row['price_label']        = $price->display();
+        $row['price_amount_label'] = $price->amountLabel();
+
+        $offer = OfferType::tryFrom(strtoupper(trim((string) ($row['offer_type'] ?? '')))) ?? OfferType::SALE;
+        $row['offer_type']  = $offer->value;
+        $row['offer_label'] = $offer->label();
+
+        $availability = AvailabilityStatus::tryFrom(strtoupper(trim((string) ($row['availability_status'] ?? '')))) ?? AvailabilityStatus::AVAILABLE;
+        $row['availability']          = $availability->value;
+        $row['availability_label']    = $availability->label();
+        $row['availability_badge']    = $availability->badge();
+        $row['availability_modifier'] = $availability->cssModifier();
+        $row['is_closed']             = $availability->isClosed();
+        $row['is_live']               = $availability->isActive();
+
+        $profile = ListingProfile::tryFromCategoryRow($row);
+        $row['listing_profile']       = $profile->value;
+        $row['listing_profile_label'] = $profile->label();
+        $row['attribute_summary']     = self::attributeSummary($row, $profile);
+
+        $attributes = [];
+        if (!empty($row['attributes_json'])) {
+            $decoded = is_string($row['attributes_json']) ? json_decode($row['attributes_json'], true) : $row['attributes_json'];
+            if (is_array($decoded)) {
+                $attributes = $decoded;
+            }
+        }
+        $row['attributes'] = $attributes;
+
+        // Closed records stay reachable by direct link for a bounded tombstone period.
+        $row['tombstone']      = $availability->isClosed();
+        $row['tombstone_gone'] = $availability->isClosed()
+            && ListingClosurePolicy::tombstoneExpiredAt(isset($row['closed_at']) ? (string) $row['closed_at'] : null) !== null;
+
         $row['canonical_url'] = '/b/' . $row['business_slug'] . '/' . $row['branch_slug'];
         $row['is_saved']      = ($customerId !== null && !empty($row['business_id']))
             ? $this->customerRepo->isBusinessSavedByCustomer($customerId, (int) $row['business_id'])
             : false;
 
         return $row;
+    }
+
+    /**
+     * Human-readable attribute chips for cards and detail pages.
+     * @return array<string,string>
+     */
+    public static function attributeSummary(array $row, ListingProfile $profile): array
+    {
+        $out = [];
+        $push = static function (string $label, string $value) use (&$out): void {
+            $value = trim($value);
+            if ($value !== '') {
+                $out[$label] = $value;
+            }
+        };
+
+        if ($profile === ListingProfile::PROPERTY) {
+            $bedrooms = (int) ($row['bedrooms'] ?? 0);
+            if ($bedrooms > 0) {
+                $push('Bedrooms', $bedrooms . ' bed' . ($bedrooms === 1 ? '' : 's'));
+            }
+            $bathrooms = (int) ($row['bathrooms'] ?? 0);
+            if ($bathrooms > 0) {
+                $push('Bathrooms', $bathrooms . ' bath' . ($bathrooms === 1 ? '' : 's'));
+            }
+            if (($row['size_sqm'] ?? null) !== null && (float) $row['size_sqm'] > 0) {
+                $push('Size', number_format((float) $row['size_sqm']) . ' m²');
+            }
+            if (!empty($row['furnishing'])) {
+                $push('Furnishing', ucfirst(strtolower(str_replace('_', ' ', (string) $row['furnishing']))));
+            }
+        }
+
+        if ($profile === ListingProfile::VEHICLE) {
+            if ((int) ($row['vehicle_year'] ?? 0) > 0) {
+                $push('Year', (string) (int) $row['vehicle_year']);
+            }
+            if (($row['mileage_km'] ?? null) !== null) {
+                $push('Mileage', number_format((int) $row['mileage_km']) . ' km');
+            }
+            if (!empty($row['transmission'])) {
+                $push('Transmission', ucfirst(strtolower((string) $row['transmission'])));
+            }
+            if (!empty($row['fuel_type'])) {
+                $push('Fuel', ucfirst(strtolower((string) $row['fuel_type'])));
+            }
+            if (!empty($row['item_condition'])) {
+                $push('Condition', ucfirst(strtolower((string) $row['item_condition'])));
+            }
+        }
+
+        if ($profile === ListingProfile::LAND) {
+            if (($row['size_sqm'] ?? null) !== null && (float) $row['size_sqm'] > 0) {
+                $push('Plot size', number_format((float) $row['size_sqm']) . ' m²');
+            }
+        }
+
+        if ($profile === ListingProfile::GENERIC && !empty($row['item_condition'])) {
+            $push('Condition', ucfirst(strtolower((string) $row['item_condition'])));
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array{offer_type?:string,price_min?:mixed,price_max?:mixed,bedrooms?:mixed,sort?:string} $filters
+     * @return array{offer_type:string,price_min:?float,price_max:?float,bedrooms:int,sort:string}
+     */
+    private function normaliseFilters(array $filters): array
+    {
+        $offer = strtoupper(trim((string) ($filters['offer_type'] ?? '')));
+        $sort  = strtolower(trim((string) ($filters['sort'] ?? 'organic')));
+        $number = static function (mixed $value): ?float {
+            if ($value === null || $value === '' || !is_numeric(str_replace(',', '', (string) $value))) {
+                return null;
+            }
+            return max(0.0, (float) str_replace(',', '', (string) $value));
+        };
+
+        return [
+            'offer_type' => in_array($offer, ['SALE', 'RENT', 'LEASE'], true) ? $offer : '',
+            'price_min'  => $number($filters['price_min'] ?? null),
+            'price_max'  => $number($filters['price_max'] ?? null),
+            'bedrooms'   => max(0, (int) ($filters['bedrooms'] ?? 0)),
+            'sort'       => in_array($sort, ['organic', 'newest', 'price_asc', 'price_desc', 'rating'], true) ? $sort : 'organic',
+        ];
     }
 }
