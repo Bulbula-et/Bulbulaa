@@ -17,7 +17,7 @@ use Bulbula\Core\View;
           </span>
         </div>
         <p>
-          Bole Bulbula’s company-operated local business discovery platform. Every listing, opening hour, and phone number is verified by our operations team in Addis Ababa.
+          A broker listings marketplace for Bole Bulbula. Every listing is documented by our operations team together with the broker’s written authority to advertise it.
         </p>
       </div>
 
@@ -25,11 +25,11 @@ use Bulbula\Core\View;
       <div class="b-footer__col">
         <h4>Explore</h4>
         <ul>
-          <li><a href="/">Discover Home</a></li>
-          <li><a href="/search">Search Directory</a></li>
+          <li><a href="/">Home</a></li>
+          <li><a href="/search">Search listings</a></li>
           <li><a href="/categories">Categories</a></li>
-          <li><a href="/areas">Bole Bulbula Areas</a></li>
-          <li><a href="/nearby">Nearby Discovery</a></li>
+          <li><a href="/areas">Areas</a></li>
+          <li><a href="/nearby">Nearby listings</a></li>
         </ul>
       </div>
 
@@ -38,9 +38,9 @@ use Bulbula\Core\View;
         <h4>Trust &amp; Governance</h4>
         <ul>
           <li><a href="/about">About Bulbula.et</a></li>
-          <li><a href="/policies/verification">Verification Standard</a></li>
-          <li><a href="/policies/sponsorship">Sponsored Separation</a></li>
-          <li><a href="/policies/reviews">Review Moderation</a></li>
+          <li><a href="/policies/verification">Listing verification</a></li>
+          <li><a href="/policies/sponsorship">Sponsored placement policy</a></li>
+          <li><a href="/policies/reviews">Review policy</a></li>
         </ul>
       </div>
 
@@ -49,8 +49,8 @@ use Bulbula\Core\View;
         <h4>Access</h4>
         <ul>
           <li><a href="/auth/login">Customer Sign In</a></li>
-          <li><a href="/account/saved">Saved Places</a></li>
-          <li><a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500">Nearby Radar</a></li>
+          <li><a href="/account/saved">Saved listings</a></li>
+          <li><a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500">Nearby map</a></li>
           <li><a href="/staff" style="color: var(--orange-300); font-weight: 500;">Staff Console &rarr;</a></li>
         </ul>
       </div>

@@ -13,11 +13,11 @@ $areas      = $areas ?? [];
     <div class="b-destinations-box">
       <div class="b-section__header" style="margin-bottom: var(--space-5);">
         <div>
-          <div class="b-section__eyebrow">Structured Taxonomy</div>
-          <h1>Business Categories</h1>
+          <div class="b-section__eyebrow">Categories</div>
+          <h1>Browse by category</h1>
         </div>
         <p style="font-size: var(--text-xs); color: var(--neutral-600); max-width: 44ch;">
-          Browse verified local businesses across Bole Bulbula by service category.
+          Browse verified listings across Bole Bulbula by category — property, vehicles, land and more.
         </p>
       </div>
 
@@ -32,15 +32,12 @@ $areas      = $areas ?? [];
 
                 <div class="b-dest-card__top">
                   <span class="b-dest-card__pill b-tabular">
-                    <?= (int) ($cat['published_branch_count'] ?? 0) ?> Branches
+                    <?= (int) ($cat['published_branch_count'] ?? 0) ?> listings
                   </span>
                 </div>
 
                 <div class="b-dest-card__bottom">
                   <div class="b-dest-card__title"><?= View::e($cat['name_en']) ?></div>
-                  <?php if (!empty($cat['name_am'])): ?>
-                    <div class="b-dest-card__amharic b-lang-am" lang="am"><?= View::e($cat['name_am']) ?></div>
-                  <?php endif; ?>
                   <span class="b-dest-card__desc"><?= View::e($cat['description_en'] ?? '') ?></span>
                 </div>
               </a>

@@ -8,7 +8,7 @@ $savedItems = $savedItems ?? [];
 <div class="b-container" style="padding-top: var(--space-6);">
   <div class="b-section__header">
     <div>
-      <div class="b-section__eyebrow">Bookmarked Directory</div>
+      <div class="b-section__eyebrow">Saved listings</div>
       <h1>Saved Places (<?= count($savedItems) ?>)</h1>
     </div>
     <a href="/account" class="b-btn b-btn--outline b-btn--sm">&larr; Account</a>

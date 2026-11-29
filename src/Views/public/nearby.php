@@ -21,8 +21,8 @@ $radii      = [1000 => '1 km', 2000 => '2 km', 3500 => '3.5 km', 5000 => '5 km']
       <div style="position: absolute; inset: 0; background: linear-gradient(95deg, rgba(16,13,10,0.92) 0%, rgba(20,16,12,0.78) 55%, rgba(20,16,12,0.4) 100%);"></div>
 
       <div style="position: relative; z-index: 2; max-width: 720px;">
-        <div class="b-section__eyebrow" style="color: #F28538;">Proximity Discovery</div>
-        <h1 style="color: #FFFFFF; font-size: clamp(1.45rem, 3vw, 2.35rem);">Nearby in Bole Bulbula</h1>
+        <div class="b-section__eyebrow" style="color: #F28538;">Nearby</div>
+        <h1 style="color: #FFFFFF; font-size: clamp(1.45rem, 3vw, 2.35rem);">Listings near you</h1>
         <p style="margin-top: var(--space-2); color: rgba(255,255,255,0.84); font-size: var(--text-sm);">
           Find verified branches sorted by distance from your location or any Bole Bulbula landmark — no mandatory GPS required.
         </p>

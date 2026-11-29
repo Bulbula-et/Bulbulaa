@@ -62,16 +62,8 @@ $returnTo = '/staff/listings?' . http_build_query(array_filter($filters, static 
         <input id="lst-biz" type="text" name="business_name_en" class="b-input" maxlength="180" placeholder="e.g. Sheger Auto Gallery">
       </div>
       <div>
-        <label class="b-label" for="lst-biz-am">Broker name (AM)</label>
-        <input id="lst-biz-am" type="text" name="business_name_am" class="b-input" maxlength="180" lang="am" placeholder="optional">
-      </div>
-      <div>
         <label class="b-label" for="lst-title">Listing title (EN)</label>
         <input id="lst-title" type="text" name="branch_name_en" class="b-input" maxlength="180" required placeholder="e.g. 2-bedroom apartment, Bole Bulbula">
-      </div>
-      <div>
-        <label class="b-label" for="lst-title-am">Listing title (AM)</label>
-        <input id="lst-title-am" type="text" name="branch_name_am" class="b-input" maxlength="180" lang="am" placeholder="optional">
       </div>
 
       <div>
@@ -308,9 +300,6 @@ $returnTo = '/staff/listings?' . http_build_query(array_filter($filters, static 
           <td class="b-tabular">#<?= $branchId ?></td>
           <td class="b-listing-name">
             <strong><?= View::e((string) $br['branch_name_en']) ?></strong>
-            <?php if (!empty($br['branch_name_am'])): ?>
-              <div class="b-lang-am" lang="am" style="font-size:var(--text-xs);color:var(--orange-600);"><?= View::e((string) $br['branch_name_am']) ?></div>
-            <?php endif; ?>
             <div style="font-size:var(--text-xs);color:var(--neutral-600);"><?= View::e((string) $br['primary_category_name_en']) ?></div>
             <?php if (!empty($br['latest_history'])): ?>
               <div style="font-size:11px;color:var(--neutral-500);">Last event: <?= View::e(str_replace('_', ' ', (string) $br['latest_history']['event_type'])) ?> · <?= View::e((string) $br['latest_history']['created_at']) ?></div>

@@ -29,7 +29,7 @@ final class AreaController
 
         $html = View::render('public/areas', [
             'pageTitle'       => 'Local Areas in Bole Bulbula — Bulbula.et Directory',
-            'metaDescription' => 'Browse local businesses across Bole Bulbula, 93 Mazoria, St. Mary (Mariam), and Bulbula Condominium.',
+            'metaDescription' => 'Browse property, vehicles and land across Bole Bulbula, 93 Mazoria, St. Mary (Mariam), and Bulbula Condominium.',
             'canonicalUrl'    => '/areas',
             'request'         => $request,
             'customer'        => $customer,
@@ -54,7 +54,7 @@ final class AreaController
 
         $html = View::render('public/category-area', [
             'pageTitle'       => 'Businesses in ' . $area['name_en'] . ' (' . $area['sub_city_en'] . ') — Bulbula.et',
-            'metaDescription' => 'Explore verified businesses, opening hours, and directions in ' . $area['name_en'] . ', Addis Ababa.',
+            'metaDescription' => 'Explore verified property, vehicle and land listings in ' . $area['name_en'] . ', Addis Ababa.',
             'canonicalUrl'    => '/a/' . $area['slug'],
             'request'         => $request,
             'customer'        => $customer,

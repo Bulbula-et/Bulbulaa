@@ -89,7 +89,7 @@ if ($isAdmin) $navGroups['Administration'] = [
         <?php endforeach; ?>
       </nav>
       <div class="b-staff-sidebar__footer">
-        <a href="/" class="b-staff-public-link"><span>←</span> View public directory</a>
+        <a href="/" class="b-staff-public-link"><span>←</span> View public site</a>
         <?php if ($isPreview): ?><div class="b-preview-switch"><span>Preview role</span><a href="/staff?switch_staff=1">Admin</a><a href="/staff?switch_staff=2">Operator</a></div><?php endif; ?>
       </div>
     </aside>

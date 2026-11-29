@@ -77,11 +77,6 @@ if (!str_starts_with($returnTo, '/')) $returnTo = $url;
       <h3 class="b-card__title">
         <a href="<?= View::e($url) ?>"><?= View::e($b['branch_name_en'] ?? $b['business_name_en'] ?? '') ?></a>
       </h3>
-      <?php if (!empty($b['branch_name_am']) || !empty($b['business_name_am'])): ?>
-        <div class="b-card__amharic b-lang-am" lang="am">
-          <?= View::e($b['branch_name_am'] ?? $b['business_name_am']) ?>
-        </div>
-      <?php endif; ?>
 
       <div class="b-tabular" style="font-weight: 800; font-size: var(--text-base); color: var(--orange-700); margin-top: 0.15rem;">
         <?= View::e($price->display()) ?>

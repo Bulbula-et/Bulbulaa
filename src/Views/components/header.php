@@ -26,8 +26,8 @@ $currentPath = isset($request) ? $request->path() : '/';
           type="search"
           name="q"
           class="b-header__search-input"
-          placeholder="Search for a place, clinic, or cafe..."
-          aria-label="Search directory"
+          placeholder="Search listings, areas..."
+          aria-label="Search listings"
         >
         <button type="submit" class="b-header__search-btn" aria-label="Search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
