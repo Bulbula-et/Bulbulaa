@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 use Bulbula\Core\View;
-$summary=$summary??[];$totals=$summary['totals']??[];$gates=$gates??[];$branches=$branches??[];$inventory=$inventory??[];
+$summary=$summary??[];$totals=$summary['totals']??[];$gates=$gates??[];$branches=$branches??[];$inventory=$inventory??[];$schemaNotice=trim((string)($schemaNotice??''));
 $gateLabels=[
   'D_31_OPERATIONAL_PILOT'=>'Operational pilot',
   'D_39_PAID_CAMPAIGNS_ENABLED'=>'Paid campaign approvals',
@@ -29,6 +29,15 @@ $workloadChart=[
   'datasets'=>[['label'=>'Items','data'=>[(int)($totals['pending_reviews']??0),(int)($totals['open_reports']??0),(int)($totals['draft_or_qc_branches']??0)],'color'=>'#ea6a15']],
 ];
 ?>
+<?php if ($schemaNotice !== ''): ?>
+  <section class="b-admin-schema-notice" role="status">
+    <div>
+      <strong>Some dashboard figures are unavailable</strong>
+      <p><?= View::e($schemaNotice) ?></p>
+    </div>
+    <a class="b-btn b-btn--outline b-btn--sm" href="/staff/settings#runtime-health">Open runtime health</a>
+  </section>
+<?php endif; ?>
 <section class="b-admin-welcome">
   <div><h2>Good to see you, <?= View::e(explode(' ', trim((string)($staff['full_name']??'Team')))[0]) ?>.</h2><p>Here is the current health of the listing platform and its operational queues.</p></div>
   <div class="b-admin-welcome__actions"><a class="b-btn b-btn--outline b-btn--sm" href="/staff/analytics">View analytics</a><a class="b-btn b-btn--primary b-btn--sm" href="/staff/listings">Manage listings</a></div>

@@ -6,6 +6,7 @@ namespace Bulbula\Controllers\Staff;
 use Bulbula\Core\Cache;
 use Bulbula\Core\Csrf;
 use Bulbula\Core\LiveReload;
+use Bulbula\Core\Logger;
 use Bulbula\Core\Request;
 use Bulbula\Core\Response;
 use Bulbula\Core\Session;
@@ -36,9 +37,35 @@ final class DashboardController
             return Response::redirect('/staff');
         }
 
-        $staff   = $this->staffAuth->currentStaff();
-        $summary = $this->analyticsService->getOperationalDashboardSummary();
-        $gates   = $this->gateRepo->allIndexed();
+        $staff = $this->staffAuth->currentStaff();
+
+        // A console that refuses to open because an analytics table is missing
+        // is worse than a console showing zeros and saying why. Only "schema is
+        // behind" driver errors degrade here; anything else still surfaces.
+        $summary = [];
+        $gates = [];
+        $branches = [];
+        $inventory = ['active' => 0, 'sold' => 0, 'rented' => 0, 'closed' => 0];
+        $schemaNotice = '';
+
+        try {
+            $summary   = $this->analyticsService->getOperationalDashboardSummary();
+            $gates     = $this->gateRepo->allIndexed();
+            $branches  = $this->branchRepo->listAllForStaffConsole(15);
+            $inventory = [
+                'active' => $this->branchRepo->countByAvailabilityScope('ACTIVE'),
+                'sold'   => $this->branchRepo->countByAvailabilityScope('SOLD'),
+                'rented' => $this->branchRepo->countByAvailabilityScope('RENTED'),
+                'closed' => $this->branchRepo->countByAvailabilityScope('ARCHIVED'),
+            ];
+        } catch (\PDOException $e) {
+            $driverCode = (int) ($e->errorInfo[1] ?? 0);
+            if (!in_array($driverCode, [1054, 1146], true)) throw $e;
+            Logger::exception($e, ['action' => 'dashboard.data', 'driver_code' => $driverCode]);
+            $schemaNotice = $driverCode === 1146
+                ? 'The dashboard could not read every table: part of the database schema is missing. The figures below are blank rather than wrong, and the rest of the console is unaffected.'
+                : 'The dashboard could not read a column it needs: the database is older than this code. The figures below are blank rather than wrong, and the rest of the console is unaffected.';
+        }
 
         $html = View::render('staff/dashboard', [
             'pageTitle' => 'Staff Operations Console — Bulbula Brokers V1',
@@ -46,13 +73,9 @@ final class DashboardController
             'staff'     => $staff,
             'summary'   => $summary,
             'gates'     => $gates,
-            'branches'  => $this->branchRepo->listAllForStaffConsole(15),
-            'inventory' => [
-                'active' => $this->branchRepo->countByAvailabilityScope('ACTIVE'),
-                'sold'   => $this->branchRepo->countByAvailabilityScope('SOLD'),
-                'rented' => $this->branchRepo->countByAvailabilityScope('RENTED'),
-                'closed' => $this->branchRepo->countByAvailabilityScope('ARCHIVED'),
-            ],
+            'branches'  => $branches,
+            'inventory' => $inventory,
+            'schemaNotice' => $schemaNotice,
         ], 'staff');
 
         return Response::html($html);

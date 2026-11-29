@@ -19,11 +19,20 @@ use Throwable;
  */
 final class DiagnosticsService
 {
-    /** Columns/tables the current code expects; a missing one is a pending migration. */
+    /** Tables and columns the current code reads; a missing one is a pending migration. */
     private const EXPECTED = [
         ['table', 'staff_users', 'Staff authentication'],
-        ['table', 'media_assets', 'Listing photographs'],
+        ['table', 'businesses', 'Businesses'],
+        ['table', 'branches', 'Listings'],
+        ['table', 'areas', 'Areas'],
+        ['table', 'business_permissions', 'Authority to list'],
         ['table', 'verification_reviews', 'Quality-control records'],
+        ['table', 'media_assets', 'Listing photographs'],
+        ['table', 'reviews', 'Customer reviews'],
+        ['table', 'public_reports', 'Report queue'],
+        ['table', 'audit_logs', 'Audit trail'],
+        ['table', 'branch_daily_analytics', 'Dashboard activity figures'],
+        ['table', 'search_query_logs', 'Search demand figures'],
         ['column', 'categories.listing_profile', 'Category profile selector'],
         ['column', 'categories.image_path', 'Category cover image'],
         ['column', 'branches.offer_type', 'Listing offer type'],
@@ -163,21 +172,31 @@ final class DiagnosticsService
         };
     }
 
-    private function tableExists(string $table): bool
+    /** @return array<string, bool> lower-cased table name => present */
+    private function tableNames(): array
     {
+        static $cache = null;
+        if ($cache !== null) return $cache;
+
+        $cache = [];
         try {
             $pdo = Database::pdo();
-            if ((string) $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite') {
-                $row = Database::fetchOne("SELECT name FROM sqlite_master WHERE type='table' AND name = :name", [':name' => $table]);
-                return $row !== null;
+            $sql = (string) $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                ? "SELECT name FROM sqlite_master WHERE type='table'"
+                : 'SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()';
+            foreach (Database::fetchAll($sql) as $row) {
+                $name = (string) ($row['name'] ?? $row['table_name'] ?? $row['TABLE_NAME'] ?? '');
+                if ($name !== '') $cache[strtolower($name)] = true;
             }
-            $row = Database::fetchOne(
-                'SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :name',
-                [':name' => $table]
-            );
-            return $row !== null;
         } catch (Throwable $e) {
-            return false;
+            $cache = [];
         }
+
+        return $cache;
+    }
+
+    private function tableExists(string $table): bool
+    {
+        return isset($this->tableNames()[strtolower($table)]);
     }
 }
