@@ -20,7 +20,7 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
     $html  = '<details class="b-tax-menu">';
     $html .= '<summary>Edit</summary>';
     $html .= '<div class="b-tax-menu__panel">';
-    $html .= '<form action="/staff/taxonomy/save" method="POST">' . Csrf::field();
+    $html .= '<form action="/staff/taxonomy/save" method="POST" enctype="multipart/form-data" data-busy-label="Saving…">' . Csrf::field();
     $html .= '<input type="hidden" name="id" value="' . (int) $row['id'] . '">';
     if ($isChild) {
         $html .= '<label><span>Parent category</span><select name="parent_id" class="b-select">';
@@ -33,6 +33,16 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
     $html .= '<label><span>English name</span><input class="b-input" name="name_en" value="' . View::e((string) $row['name_en']) . '" required></label>';
     $html .= '<label><span>URL slug</span><input class="b-input" name="slug" value="' . View::e((string) $row['slug']) . '" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>';
     $html .= '<label><span>Search aliases</span><textarea class="b-input" name="aliases" rows="2">' . View::e($aliasText($row['aliases'] ?? [])) . '</textarea></label>';
+    // Cover image: upload, preview and an explicit way to fall back to stock art.
+    $html .= '<div class="b-tax-image">';
+    if (!empty($row['image_path'])) {
+        $html .= '<img src="' . View::e((string) $row['image_path']) . '" alt="" class="b-tax-image__preview">';
+        $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="remove_image" value="1"> <span>Remove this image and use the default artwork</span></label>';
+    }
+    $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input"></label>';
+    $html .= '<p class="b-tax-image__hint">Shown on the home page, category cards and the category banner. New images are resized automatically.</p>';
+    $html .= '</div>';
+
     $html .= '<div class="b-tax-menu__row">';
     $html .= '<label><span>Order</span><input type="number" class="b-input" name="display_order" value="' . (int) ($row['display_order'] ?? 0) . '"></label>';
     $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="is_active" value="1"' . (!empty($row['is_active']) ? ' checked' : '') . '> <span>Active</span></label>';
@@ -134,6 +144,11 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
           <?php foreach ($categories as $cat): ?>
             <tr class="b-tax-row b-tax-row--parent">
               <td class="b-tax-name">
+                <?php if (!empty($cat['image_path'])): ?>
+                  <img class="b-tax-thumb" src="<?= View::e((string) $cat['image_path']) ?>" alt="" loading="lazy">
+                <?php else: ?>
+                  <span class="b-tax-thumb b-tax-thumb--empty" title="Public site is using default artwork" aria-label="Default artwork in use"></span>
+                <?php endif; ?>
                 <span class="b-tax-name__rail" aria-hidden="true"></span>
                 <span class="b-tax-name__body">
                   <strong><?= View::e($cat['name_en']) ?></strong>
@@ -147,6 +162,9 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
             <?php foreach ($cat['subcategories'] ?? [] as $sub): ?>
               <tr class="b-tax-row b-tax-row--child">
                 <td class="b-tax-name b-tax-name--child">
+                  <?php if (!empty($sub['image_path'])): ?>
+                    <img class="b-tax-thumb" src="<?= View::e((string) $sub['image_path']) ?>" alt="" loading="lazy">
+                  <?php endif; ?>
                   <span class="b-tax-name__rail" aria-hidden="true"></span>
                   <span class="b-tax-name__body">
                     <strong><?= View::e($sub['name_en']) ?></strong>

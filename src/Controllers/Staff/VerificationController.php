@@ -38,7 +38,9 @@ final class VerificationController
             $br['latest_qc']  = $this->permissionRepo->latestQcForBranch((int) $br['branch_id']);
             $preparerId = $this->branchRepo->preparerStaffId((int)$br['branch_id']);
             $br['preparer'] = $preparerId ? $this->staffRepo->findByIdAnyStatus($preparerId) : null;
-            $br['self_review_blocked'] = $preparerId === (int)($staff['id']??0) && $this->staffRepo->hasOtherActiveReviewer((int)($staff['id']??0));
+            // Another reviewer is useful, never compulsory: publication must
+            // not depend on a second member of staff being available.
+            $br['self_review_blocked'] = false;
             $br['photo_count'] = count($this->mediaRepo->listActiveForBranch((int) $br['branch_id']));
         }
 

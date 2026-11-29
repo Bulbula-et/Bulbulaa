@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS categories (
     name_am             VARCHAR(160) NULL COMMENT 'Optional curated Amharic label (C-04)',
     description_en      VARCHAR(500) NULL,
     icon_key            VARCHAR(64) NULL COMMENT 'SVG icon identifier',
+    image_path          VARCHAR(300) NULL COMMENT 'Uploaded cover image, relative to the public root',
     display_order       INT NOT NULL DEFAULT 0,
     is_active           TINYINT(1) NOT NULL DEFAULT 1,
     listing_profile     VARCHAR(20) NOT NULL DEFAULT 'GENERIC' COMMENT 'PROPERTY|VEHICLE|LAND|GENERIC — decides which item attributes apply',

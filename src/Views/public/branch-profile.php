@@ -114,7 +114,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
 
     <!-- Cloned Details Hero Card with Large Rounded Visual & Interactive 3-Photo Carousel Dots -->
     <?php
-      $catImg  = View::categoryImage((string) ($b['primary_category_slug'] ?? ''));
+      $catImg  = View::categoryImageFor(['image_path' => $b['primary_category_image'] ?? '', 'slug' => $b['primary_category_slug'] ?? '']);
       $areaImg = View::areaImage((string) ($b['area_slug'] ?? ''));
       $gallerySlides = $photoSlides !== [] ? $photoSlides : [
           ['src' => $coverImg, 'label' => ($b['branch_name_en'] ?? 'Branch') . ' — Main View'],

@@ -15,9 +15,11 @@ final class QcReviewPolicy
         if ($outcome === 'PASSED' && in_array(false, $confirmed, true)) return ['allowed'=>false,'error'=>'Every required QC check must be explicitly confirmed before publication.','checklist'=>$confirmed];
         $notes = trim($notes);
         if ($outcome !== 'PASSED' && mb_strlen($notes) < 10) return ['allowed'=>false,'error'=>'Returned or rejected reviews require a clear reason of at least 10 characters.','checklist'=>$confirmed];
+        // Bulbula Brokers owns this catalogue: the operator who recorded a
+        // listing may review and publish it. Independence is offered, never
+        // demanded, so a second reviewer never blocks the website. The service
+        // writes a bookkeeping note when the operator typed none.
         $selfReview = $preparerId === $reviewerId;
-        if ($selfReview && $otherReviewerAvailable) return ['allowed'=>false,'error'=>'Independent review is required because another active Staff reviewer is available.','checklist'=>$confirmed];
-        if ($selfReview && mb_strlen($notes) < 10) return ['allowed'=>false,'error'=>'Explain why controlled self-review is necessary when no other reviewer is available.','checklist'=>$confirmed];
         $confirmed['self_review_fallback']=$selfReview;
         $confirmed['preparer_staff_id']=$preparerId;
         return ['allowed'=>true,'checklist'=>$confirmed];

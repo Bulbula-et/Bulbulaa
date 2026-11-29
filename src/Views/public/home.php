@@ -332,7 +332,7 @@ $sponsoredHome = $sponsoredHome ?? [];
       <div class="b-grid b-grid--categories">
         <?php foreach ($categories as $cat): ?>
           <a href="/c/<?= View::e($cat['slug']) ?>" class="b-dest-card" data-gsap="card">
-            <img src="<?= View::e(View::categoryImage((string) $cat['slug'])) ?>" alt="<?= View::e($cat['name_en']) ?>" class="b-dest-card__img" loading="lazy">
+            <img src="<?= View::e(View::categoryImageFor($cat)) ?>" alt="<?= View::e($cat['name_en']) ?>" class="b-dest-card__img" loading="lazy">
             <div class="b-dest-card__shade"></div>
 
             <div class="b-dest-card__top">

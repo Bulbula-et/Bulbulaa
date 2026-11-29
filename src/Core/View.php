@@ -53,6 +53,22 @@ final class View
         return self::asset($map[$slug] ?? 'img/cards/photo-cat-health.jpg');
     }
 
+    /**
+     * A category's own uploaded cover wins; the curated stock artwork is only
+     * a fallback for categories nobody has photographed yet.
+     *
+     * @param array<string, mixed>|string|null $category a category row, or a slug
+     */
+    public static function categoryImageFor(array|string|null $category): string
+    {
+        if (is_array($category)) {
+            $path = trim((string) ($category['image_path'] ?? ''));
+            if ($path !== '') return $path;
+            return self::categoryImage((string) ($category['slug'] ?? ''));
+        }
+        return self::categoryImage((string) ($category ?? ''));
+    }
+
     public static function areaImage(string $slug): string
     {
         $map = [
@@ -68,6 +84,9 @@ final class View
     {
         if (!empty($b['cover_image_url'])) {
             return (string) $b['cover_image_url'];
+        }
+        if (!empty($b['primary_category_image'])) {
+            return (string) $b['primary_category_image'];
         }
         $catSlug    = (string) ($b['primary_category_slug'] ?? '');
         $bizSlug    = (string) ($b['business_slug'] ?? '');

@@ -129,7 +129,11 @@ if ($isAdmin) $navGroups['Administration'] = [
   <script src="<?= View::asset('js/staff-shell.js') ?>" defer></script>
   <?php if ($activeNav === 'listings'): ?>
     <script src="<?= View::asset('js/modules/staff-listing-form.js') ?>" defer></script>
+  <?php endif; ?>
+  <?php if (in_array($activeNav, ['listings', 'taxonomy'], true)): ?>
     <script src="<?= View::asset('js/modules/staff-listing-menu.js') ?>" defer></script>
+  <?php endif; ?>
+  <?php if ($activeNav === 'listings'): ?>
     <script src="<?= View::asset('js/modules/photo-upload.js') ?>" defer></script>
   <?php endif; ?>
   <?php if (in_array($activeNav, ['dashboard', 'analytics', 'campaigns'], true)): ?>

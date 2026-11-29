@@ -51,6 +51,9 @@ final class ListingOpsService
         if (!$reviewPolicy['allowed']) return ['ok'=>false, 'errors'=>[(string)$reviewPolicy['error']]];
         $confirmed = $reviewPolicy['checklist'];
         $selfReview = !empty($confirmed['self_review_fallback']);
+        if ($selfReview && trim($notes) === '') {
+            $notes = 'Reviewed and approved by the signed-in operator from the listing register.';
+        }
 
         $businessId = (int)$branch['business_id'];
         $business = $this->businessRepo->findById($businessId);

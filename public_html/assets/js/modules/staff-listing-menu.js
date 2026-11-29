@@ -1,4 +1,4 @@
-/* Row actions menu on /staff/listings.
+/* Row action menus on the staff register screens (/staff/listings, /staff/taxonomy).
  *
  * The inventory table sits inside a horizontally scrollable card, which clips
  * any absolutely positioned child — the menu was being cut off at the row edge.
@@ -14,7 +14,10 @@
   const GAP = 6;
   const MARGIN = 12;
 
-  const rootMenus = () => Array.from(document.querySelectorAll('details.b-lst-menu'));
+  const MENU_SELECTOR = 'details.b-lst-menu, details.b-tax-menu';
+  const PANEL_SELECTOR = '.b-lst-menu__panel, .b-tax-menu__panel';
+
+  const rootMenus = () => Array.from(document.querySelectorAll(MENU_SELECTOR));
 
   function place(menu) {
     const summary = menu.querySelector(':scope > summary');
@@ -77,7 +80,7 @@
     if (menus.length === 0) return;
 
     menus.forEach((menu) => {
-      const panel = menu.querySelector('.b-lst-menu__panel');
+      const panel = menu.querySelector(PANEL_SELECTOR);
       if (!panel) return;
       panels.set(menu, panel);
 
@@ -99,7 +102,7 @@
     document.addEventListener('click', (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest('details.b-lst-menu')) return;
+      if (target.closest(MENU_SELECTOR)) return;
       closeAll(null);
     });
 
