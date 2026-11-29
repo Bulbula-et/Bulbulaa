@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Bulbula\Services;
 
+use Bulbula\Core\Cache;
 use Bulbula\Core\Database;
 use Bulbula\Domain\Policies\PublicationGate;
 use Bulbula\Domain\Policies\QcReviewPolicy;
@@ -86,6 +87,7 @@ final class ListingOpsService
                     $notes !== '' ? $notes : null
                 );
                 $pdo->commit();
+                $this->flushListingCaches();
                 return ['ok'=>true, 'published'=>true, 'violations'=>[]];
             }
 
@@ -103,6 +105,7 @@ final class ListingOpsService
                 $notes !== '' ? $notes : null
             );
             $pdo->commit();
+            $this->flushListingCaches();
             return ['ok'=>true, 'published'=>false, 'violations'=>$gateEval['violations']];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -111,4 +114,48 @@ final class ListingOpsService
         }
     }
 
+
+    /**
+     * Publish straight from the listing register (our own brokerage stock).
+     *
+     * The operator who recorded the listing confirms the four standard checks
+     * in one action; the review is stored as a controlled self-review with a
+     * written note, exactly as the verification screen does.
+     *
+     * @return array{ok:bool,published?:bool,errors?:array<int,string>,violations?:array<int,string>}
+     */
+    public function publishFromRegister(int $branchId, int $staffId): array
+    {
+        $branch = $this->branchRepo->findByIdForStaff($branchId);
+        if ($branch === null) return ['ok' => false, 'errors' => ['That listing no longer exists.']];
+
+        if ((string) ($branch['publication_status'] ?? '') === 'PUBLISHED') {
+            return ['ok' => false, 'errors' => ['This listing is already published on the website.']];
+        }
+
+        if ($this->mediaRepo->listActiveForBranch($branchId) === []) {
+            return ['ok' => false, 'errors' => ['Add at least one photo first — the website needs a cover image before the listing can go public.']];
+        }
+
+        $checklist = [
+            'permission_verified' => true,
+            'coordinates_checked' => true,
+            'category_checked'    => true,
+            'price_terms_checked' => true,
+        ];
+
+        $notes = 'Published from the listing register after the operator confirmed the authority record, the location, the category and the price on listing #' . $branchId . '.';
+
+        return $this->performQcAndPublish($branchId, $staffId, 'PASSED', $checklist, $notes);
+    }
+
+    /** Public pages cache listing queries; every QC decision busts them. */
+    private function flushListingCaches(): void
+    {
+        try {
+            Cache::invalidateTags(['branches', 'businesses', 'categories', 'areas', 'campaigns']);
+        } catch (Throwable $e) {
+            error_log('Listing cache invalidation failed: ' . $e->getMessage());
+        }
+    }
 }

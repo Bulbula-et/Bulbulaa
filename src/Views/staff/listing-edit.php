@@ -20,6 +20,7 @@ $areas        = $areas ?? [];
 $oldEdit      = isset($oldEdit) && is_array($oldEdit) ? $oldEdit : [];
 $editError    = isset($editError) ? (string) $editError : '';
 $sharedBroker = !empty($sharedBroker);
+$hasPhoto     = !empty($hasPhoto);
 
 $branchId = (int) ($branch['branch_id'] ?? 0);
 $price    = ListingPrice::fromRow($branch);
@@ -310,6 +311,19 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
             <div><dt>Verified</dt><dd><?= !empty($branch['is_verified']) ? 'Yes' : 'No' ?></dd></div>
             <div><dt>Last updated</dt><dd class="b-tabular"><?= View::e((string) ($branch['updated_at'] ?? '—')) ?></dd></div>
           </dl>
+          <?php if (!$isLive): ?>
+            <div class="b-edit__rail-publish">
+              <form action="/staff/listings/<?= $branchId ?>/publish" method="POST"
+                    data-confirm="Publish this listing now? It becomes visible on the public website immediately, and the four quality checks are recorded under your name.">
+                <?= Csrf::field() ?>
+                <button type="submit" class="b-btn b-btn--primary b-btn--sm"<?= $hasPhoto ? '' : ' disabled' ?>>Publish to website</button>
+              </form>
+              <p class="b-edit__hint">
+                <?= $hasPhoto ? 'Publishes immediately and records the four quality checks under your name.' : 'Add a cover photo first — publishing needs one.' ?>
+              </p>
+            </div>
+          <?php endif; ?>
+
           <div class="b-edit__rail-links">
             <a href="/staff/listings/<?= $branchId ?>/history">Open record &amp; timeline</a>
             <?php if ($publication === 'PUBLISHED' && !empty($branch['business_slug']) && !empty($branch['branch_slug'])): ?>
