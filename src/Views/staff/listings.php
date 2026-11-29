@@ -61,9 +61,9 @@ $hasFilters = array_filter(
     </span>
     <span class="b-lst-onboard__text">
       <strong>Record a listing</strong>
-      <span><?= $listingError !== '' ? 'Your draft is still here — fix the highlighted field and save again.' : "Item family comes from the category. Price, offer type and the item's facts are captured here; publication still needs authority evidence and QC." ?></span>
+      <span><?= $listingError !== '' ? 'Your draft is still here — fix the highlighted field and save again.' : "Only the listing facts are required. Broker, address and authority details are optional internal notes; nothing reaches the public site until QC passes." ?></span>
     </span>
-    <span class="b-lst-onboard__pill">Authority required</span>
+    <span class="b-lst-onboard__pill">QC before publication</span>
   </summary>
 
   <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-dirty-warning="Discard this listing? Your details have not been saved.">
@@ -77,21 +77,8 @@ $hasFilters = array_filter(
     <?php endif; ?>
 
     <fieldset class="b-lst-group">
-      <legend>Broker &amp; listing</legend>
+      <legend>Listing</legend>
       <div class="b-lst-grid">
-        <div class="b-lst-field b-lst-field--wide">
-          <label class="b-label" for="lst-broker">Existing broker / agency</label>
-          <select id="lst-broker" name="broker_id" class="b-select">
-            <option value="">— New broker (fill the fields below) —</option>
-            <?php foreach ($brokers as $broker): ?>
-              <option value="<?= (int) $broker['id'] ?>"<?= $sel('broker_id', (string) (int) $broker['id']) ?>><?= View::e((string) $broker['name_en']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-        <div class="b-lst-field">
-          <label class="b-label" for="lst-biz">New broker name (EN)</label>
-          <input id="lst-biz" type="text" name="business_name_en" class="b-input" maxlength="180" placeholder="e.g. Sheger Auto Gallery" value="<?= $ov('business_name_en') ?>">
-        </div>
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-title">Listing title (EN)</label>
           <input id="lst-title" type="text" name="branch_name_en" class="b-input" maxlength="180" required placeholder="e.g. 2-bedroom apartment, Bole Bulbula" value="<?= $ov('branch_name_en') ?>">
@@ -231,41 +218,54 @@ $hasFilters = array_filter(
       <legend>Location &amp; contact</legend>
       <div class="b-lst-grid">
         <div class="b-lst-field b-lst-field--wide">
-          <label class="b-label" for="lst-addr">Location address / landmark</label>
-          <input id="lst-addr" type="text" name="address_line_en" class="b-input" maxlength="300" placeholder="93 Mazoria, next to..." required value="<?= $ov('address_line_en') ?>">
+          <label class="b-label" for="lst-addr">Street address <em>internal only</em></label>
+          <input id="lst-addr" type="text" name="address_line_en" class="b-input" maxlength="300" placeholder="93 Mazoria, next to..." value="<?= $ov('address_line_en') ?>">
         </div>
         <div class="b-lst-field b-lst-field--wide">
-          <label class="b-label" for="lst-landmark">Wayfinding note</label>
+          <label class="b-label" for="lst-landmark">Wayfinding note <em>shown publicly</em></label>
           <input id="lst-landmark" type="text" name="landmark_notes_en" class="b-input" maxlength="300" value="<?= $ov('landmark_notes_en') ?>">
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-phone">Contact phone</label>
+          <label class="b-label" for="lst-phone">Contact phone <em>shown publicly</em></label>
           <input id="lst-phone" type="tel" name="phone_primary" class="b-input" maxlength="40" placeholder="+251 911 ..." value="<?= $ov('phone_primary') ?>">
         </div>
       </div>
     </fieldset>
 
     <details class="b-lst-group b-lst-group--fold"<?= $formOpen ? ' open' : '' ?>>
-      <summary>Authority <span>who authorised the listing, and the evidence behind it</span></summary>
+      <summary>Broker &amp; authority <span>optional — internal record only, never shown publicly</span></summary>
       <div class="b-lst-grid">
+        <div class="b-lst-field b-lst-field--wide">
+          <label class="b-label" for="lst-broker">Existing record</label>
+          <select id="lst-broker" name="broker_id" class="b-select">
+            <option value="">— Default record (Bulbula Brokers) —</option>
+            <?php foreach ($brokers as $broker): ?>
+              <option value="<?= (int) $broker['id'] ?>"<?= $sel('broker_id', (string) (int) $broker['id']) ?>><?= View::e((string) $broker['name_en']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-rep">Authorising representative</label>
+          <label class="b-label" for="lst-biz">Broker / agency name <em>optional</em></label>
+          <input id="lst-biz" type="text" name="business_name_en" class="b-input" maxlength="180" placeholder="Leave empty for Bulbula Brokers" value="<?= $ov('business_name_en') ?>">
+        </div>
+        <div class="b-lst-field">
+          <label class="b-label" for="lst-rep">Authorising representative <em>optional</em></label>
           <input id="lst-rep" type="text" name="rep_full_name" class="b-input" maxlength="160" placeholder="Owner / broker name" value="<?= $ov('rep_full_name') ?>">
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-rep-role">Representative role</label>
+          <label class="b-label" for="lst-rep-role">Representative role <em>optional</em></label>
           <input id="lst-rep-role" type="text" name="rep_role_title" class="b-input" maxlength="120" placeholder="Owner, Managing Broker" value="<?= $ov('rep_role_title') ?>">
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-rep-phone">Representative phone</label>
+          <label class="b-label" for="lst-rep-phone">Representative phone <em>optional</em></label>
           <input id="lst-rep-phone" type="tel" name="rep_phone" class="b-input" maxlength="40" value="<?= $ov('rep_phone') ?>">
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-rep-email">Representative email</label>
+          <label class="b-label" for="lst-rep-email">Representative email <em>optional</em></label>
           <input id="lst-rep-email" type="email" name="rep_email" class="b-input" maxlength="190" value="<?= $ov('rep_email') ?>">
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-method">Authority method</label>
+          <label class="b-label" for="lst-method">Authority method <em>optional</em></label>
           <select id="lst-method" name="permission_method" class="b-select">
             <option value="">— Not applicable (broker already verified) —</option>
             <option value="SIGNED_FORM"<?= $sel('permission_method', 'SIGNED_FORM') ?>>Signed mandate / title document</option>
@@ -275,7 +275,7 @@ $hasFilters = array_filter(
           </select>
         </div>
         <div class="b-lst-field">
-          <label class="b-label" for="lst-evidence">Evidence reference</label>
+          <label class="b-label" for="lst-evidence">Evidence reference <em>optional</em></label>
           <input id="lst-evidence" type="text" name="permission_evidence_reference" class="b-input" maxlength="180" placeholder="Mandate or title reference" value="<?= $ov('permission_evidence_reference') ?>">
         </div>
       </div>
@@ -283,7 +283,7 @@ $hasFilters = array_filter(
 
     <div class="b-lst-form__actions">
       <button type="submit" class="b-btn b-btn--primary b-btn--sm" data-submit-label="Record listing &amp; queue for QC">Record listing &amp; queue for QC</button>
-      <span class="b-lst-form__hint">Saved as a draft listing — nothing is published until authority evidence and QC pass.</span>
+      <span class="b-lst-form__hint">Saved as a draft listing — nothing is published until QC passes.</span>
     </div>
   </form>
 </details>
@@ -474,9 +474,9 @@ $hasFilters = array_filter(
                   <summary>Correct details</summary>
                   <form action="/staff/listings/<?= $branchId ?>/update" method="POST">
                     <?= Csrf::field() ?>
-                    <label><span>Broker name</span><input type="text" name="business_name_en" value="<?= View::e((string) $br['business_name_en']) ?>" class="b-input" maxlength="180" required></label>
+                    <label><span>Broker name <em>optional</em></span><input type="text" name="business_name_en" value="<?= View::e((string) $br['business_name_en']) ?>" class="b-input" maxlength="180"></label>
                     <label><span>Summary</span><input type="text" name="brand_summary_en" value="<?= View::e((string) ($br['brand_summary_en'] ?? '')) ?>" class="b-input" maxlength="500"></label>
-                    <label><span>Address</span><input type="text" name="address_line_en" value="<?= View::e((string) ($br['address_line_en'] ?? '')) ?>" class="b-input" maxlength="300" required></label>
+                    <label><span>Address <em>optional</em></span><input type="text" name="address_line_en" value="<?= View::e((string) ($br['address_line_en'] ?? '')) ?>" class="b-input" maxlength="300"></label>
                     <label><span>Phone</span><input type="text" name="phone_primary" value="<?= View::e((string) ($br['phone_primary'] ?? '')) ?>" class="b-input" maxlength="40"></label>
                     <p class="b-lst-menu__hint">Correcting a live listing removes it from discovery until QC passes again.</p>
                     <button type="submit" class="b-btn b-btn--outline b-btn--sm">Save correction</button>

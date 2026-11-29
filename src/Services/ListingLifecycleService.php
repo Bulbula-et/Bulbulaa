@@ -78,13 +78,27 @@ final class ListingLifecycleService
         $branch = $this->branches->findByIdForStaff($branchId);
         if ($branch === null) return ['ok'=>false, 'error'=>'Branch not found.'];
 
+        // Broker name and address are internal bookkeeping on our own catalogue,
+        // so an empty box never blocks a correction.
         $businessName = mb_substr(trim((string)($input['business_name_en'] ?? $branch['business_name_en'])), 0, 180);
+        if ($businessName === '') $businessName = (string)($branch['business_name_en'] ?: 'Bulbula Brokers');
         $summary = mb_substr(trim((string)($input['brand_summary_en'] ?? ($branch['brand_summary_en'] ?? ''))), 0, 500) ?: null;
         $address = mb_substr(trim((string)($input['address_line_en'] ?? $branch['address_line_en'])), 0, 300);
         $phone = mb_substr(trim((string)($input['phone_primary'] ?? ($branch['phone_primary'] ?? ''))), 0, 40) ?: null;
         $hours = strtoupper((string)($input['opening_hours_status'] ?? $branch['opening_hours_status']));
-        if ($businessName === '' || mb_strlen($address) < 5) return ['ok'=>false, 'error'=>'Business name and a complete physical address are required.'];
         if (!in_array($hours, ['KNOWN','UNKNOWN','BY_APPOINTMENT'], true)) return ['ok'=>false, 'error'=>'Select a supported opening-hours status.'];
+
+        // A house record can host several Bulbula Brokers listings: correcting one
+        // of them must never rename the shared record or knock its siblings out of
+        // publication.
+        if ((string) ($branch['business_name_en'] ?? '') === 'Bulbula Brokers') {
+            $siblingStmt = Database::pdo()->prepare('SELECT COUNT(*) FROM branches WHERE business_id = :id');
+            $siblingStmt->execute([':id' => (int) $branch['business_id']]);
+            if ((int) $siblingStmt->fetchColumn() > 1) {
+                $businessName = 'Bulbula Brokers';
+                $summary = $branch['brand_summary_en'] ?? null;
+            }
+        }
 
         $before = ['business_name_en'=>$branch['business_name_en'], 'brand_summary_en'=>$branch['brand_summary_en'], 'address_line_en'=>$branch['address_line_en'], 'phone_primary'=>$branch['phone_primary'], 'opening_hours_status'=>$branch['opening_hours_status'], 'publication_status'=>$branch['publication_status']];
         $after = ['business_name_en'=>$businessName, 'brand_summary_en'=>$summary, 'address_line_en'=>$address, 'phone_primary'=>$phone, 'opening_hours_status'=>$hours];
