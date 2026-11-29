@@ -120,6 +120,13 @@
     }
   }, true);
 
+  /* Submitting a different form on the page (e.g. a photo upload) is a
+     deliberate action, so it must not trigger the unsaved-changes prompt. */
+  document.addEventListener('submit', (event) => {
+    const target = event.target;
+    if (target instanceof HTMLFormElement && target !== form) dirty = false;
+  }, true);
+
   /* Anything that leaves the page mid-entry asks first. */
   window.addEventListener('beforeunload', (event) => {
     if (!dirty) return;
