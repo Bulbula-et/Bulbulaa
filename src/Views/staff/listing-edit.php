@@ -21,6 +21,7 @@ $oldEdit      = isset($oldEdit) && is_array($oldEdit) ? $oldEdit : [];
 $editError    = isset($editError) ? (string) $editError : '';
 $sharedBroker = !empty($sharedBroker);
 $hasPhoto     = !empty($hasPhoto);
+$media        = $media ?? [];
 
 $branchId = (int) ($branch['branch_id'] ?? 0);
 $price    = ListingPrice::fromRow($branch);
@@ -283,6 +284,49 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
           </div>
         </section>
 
+        <section class="b-edit__card">
+          <h3 class="b-edit__card-title">Photos</h3>
+          <p class="b-edit__card-note">A listing needs one cover photo before it can be published. Replacing the cover keeps the previous image in the record.</p>
+
+          <?php if ($media !== []): ?>
+            <div class="b-edit__media">
+              <?php foreach ($media as $item): ?>
+                <?php $mediaId = (int) ($item['id'] ?? 0); ?>
+                <figure class="b-edit__media-item">
+                  <img src="<?= View::e((string) ($item['file_path'] ?? '')) ?>" alt="<?= View::e((string) ($item['alt_text_en'] ?? '')) ?>" loading="lazy">
+                  <figcaption>
+                    <span class="b-edit__media-meta"><?= (int) ($item['width_px'] ?? 0) ?>×<?= (int) ($item['height_px'] ?? 0) ?> · <?= View::e((string) ($item['created_at'] ?? '')) ?></span>
+                    <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/remove" method="POST" class="b-edit__media-remove"
+                          data-confirm="Remove this cover photo? The listing is unpublished until a new photo is added.">
+                      <?= Csrf::field() ?>
+                      <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+                      <input name="reason" class="b-input" minlength="10" maxlength="500" required placeholder="Reason (kept in the record)">
+                      <button type="submit" class="b-btn b-btn--outline b-btn--sm">Remove photo</button>
+                    </form>
+                  </figcaption>
+                </figure>
+              <?php endforeach; ?>
+            </div>
+          <?php else: ?>
+            <p class="b-edit__hint">No cover photo yet — publishing is blocked until one is added.</p>
+          <?php endif; ?>
+
+          <form action="/staff/listings/<?= $branchId ?>/media" method="POST" enctype="multipart/form-data" class="b-edit__upload">
+            <?= Csrf::field() ?>
+            <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+            <input type="hidden" name="MAX_FILE_SIZE" value="8388608">
+            <div class="b-lst-field">
+              <label class="b-label" for="ed-photo">Photo file <em>JPEG, PNG or WebP · max 8 MB</em></label>
+              <input id="ed-photo" type="file" name="branch_image" accept="image/jpeg,image/png,image/webp" required class="b-input">
+            </div>
+            <div class="b-lst-field">
+              <label class="b-label" for="ed-alt">Alternative text <em>describes the photo</em></label>
+              <input id="ed-alt" type="text" name="alt_text_en" maxlength="180" required value="<?= View::e((string) ($branch['branch_name_en'] ?? '')) ?>" class="b-input">
+            </div>
+            <button type="submit" class="b-btn b-btn--outline b-btn--sm"><?= $media === [] ? 'Upload cover photo' : 'Replace cover photo' ?></button>
+          </form>
+        </section>
+
         <details class="b-edit__card b-edit__card--fold">
           <summary>Internal record <span>broker note — never shown publicly</span></summary>
           <div class="b-lst-grid">
@@ -333,13 +377,18 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
         </section>
 
         <section class="b-edit__card b-edit__card--rail b-edit__card--note">
-          <h3 class="b-edit__card-title"><?= $isLive ? 'This listing is live' : 'Before you publish' ?></h3>
+          <h3 class="b-edit__card-title"><?= $isLive ? 'This listing is live' : 'How this goes public' ?></h3>
           <p>
             <?= $isLive
-                ? 'Saving takes the listing out of public discovery and returns it to QC. It goes live again once verification passes.'
-                : 'Saved changes stay internal until the listing passes QC and is published.' ?>
+                ? 'Saving takes the listing out of public discovery and back to quality control. Publish it again once the change is checked.'
+                : 'Quality control is our four-point check — authority, location, category and price. <strong>Publish to website</strong> above runs it in one step and records it under your name.' ?>
           </p>
-          <p class="b-edit__hint">Price changes are kept on the listing timeline; nothing is overwritten silently.</p>
+          <p class="b-edit__hint">
+            <?= $isLive
+                ? 'Price changes are kept on the listing timeline; nothing is overwritten silently.'
+                : 'A cover photo is required: add it under Photos on this page.' ?>
+          </p>
+          <p class="b-edit__hint"><a href="/staff/verification#listing-<?= $branchId ?>">Open the quality-control register instead &rarr;</a></p>
         </section>
       </aside>
     </div>

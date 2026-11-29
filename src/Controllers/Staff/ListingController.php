@@ -203,6 +203,8 @@ final class ListingController
         $editError = (string) Session::get('_listing_edit_error', '');
         Session::forget('_listing_edit_error');
 
+        $media = $this->mediaRepo->listActiveForBranch($branchId);
+
         $html = View::render('staff/listing-edit', [
             'pageTitle'    => 'Edit listing',
             'activeNav'    => 'listings',
@@ -213,7 +215,8 @@ final class ListingController
             'oldEdit'      => $oldEdit,
             'editError'    => $editError,
             'sharedBroker' => $this->branchRepo->countForBusiness((int) $branch['business_id']) > 1,
-            'hasPhoto'     => $this->mediaRepo->listActiveForBranch($branchId) !== [],
+            'media'        => $media,
+            'hasPhoto'     => $media !== [],
         ], 'staff');
 
         return Response::html($html);
@@ -267,7 +270,8 @@ final class ListingController
 
     public function uploadMedia(Request $request): Response
     {
-        if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect('/staff/listings'); }
+        $returnTo = $this->returnTo($request);
+        if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect($returnTo); }
         $staff=$this->staffAuth->currentStaff();
         $result=$this->mediaLifecycle->replaceCover(
             (int)$request->param('branch_id',0),
@@ -276,17 +280,25 @@ final class ListingController
             (int)($staff['id']??0)
         );
         if(!$result['ok'])Session::flash('error','Media rejected: '.(string)($result['error']??'Operation failed.'));
-        else Session::flash('success','Branch cover replaced through the active permission record.');
-        return Response::redirect('/staff/listings');
+        else Session::flash('success','Cover photo saved. The listing can now be published.');
+        return Response::redirect($returnTo);
+    }
+
+    /** Where a media action should land: the listing register or the editor. */
+    private function returnTo(Request $request): string
+    {
+        $returnTo = (string) $request->input('return_to', '/staff/listings');
+        return str_starts_with($returnTo, '/staff/listings') ? $returnTo : '/staff/listings';
     }
 
     public function removeMedia(Request $request): Response
     {
-        if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect('/staff/listings'); }
+        $returnTo = $this->returnTo($request);
+        if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect($returnTo); }
         $staff=$this->staffAuth->currentStaff();
         $result=$this->mediaLifecycle->remove((int)$request->param('branch_id',0),(int)$request->param('media_id',0),(string)$request->input('reason',''),(int)($staff['id']??0));
         Session::flash($result['ok']?'success':'error',$result['ok']?'Media removed safely.':(string)$result['error']);
-        return Response::redirect('/staff/listings');
+        return Response::redirect($returnTo);
     }
 
     public function revokePermission(Request $request): Response
