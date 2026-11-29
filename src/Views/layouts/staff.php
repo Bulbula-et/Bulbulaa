@@ -50,7 +50,9 @@ if ($isAdmin) $navGroups['Administration'] = [
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= View::e($pageTitle ?? 'Staff Console — Bulbula.et') ?></title>
+  <link rel="icon" type="image/png" sizes="32x32" href="<?= View::asset('img/brand/favicon-32.png') ?>">
+  <link rel="apple-touch-icon" sizes="180x180" href="<?= View::asset('img/brand/apple-touch-icon.png') ?>">
+  <title><?= View::e($pageTitle ?? 'Staff Console — Bulbula Brokers') ?></title>
   <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="<?= View::asset('css/tokens.css') ?>"><link rel="stylesheet" href="<?= View::asset('css/base.css') ?>">
   <link rel="stylesheet" href="<?= View::asset('css/layout.css') ?>"><link rel="stylesheet" href="<?= View::asset('css/components.css') ?>">
@@ -72,8 +74,8 @@ if ($isAdmin) $navGroups['Administration'] = [
   <div class="b-staff-shell">
     <aside class="b-staff-sidebar" id="staff-sidebar">
       <div class="b-staff-brand">
-        <a href="/staff" class="b-staff-brand__mark"><img src="<?= View::asset('img/logo-temp.svg') ?>" alt="Bulbula.et"></a>
-        <div><strong>Control Center</strong><span>Internal operations</span></div>
+        <a href="/staff" class="b-staff-brand__mark"><img src="<?= View::asset('img/brand/icon-192.png') ?>" alt="" style="background:#FFFFFF;border-radius:8px;padding:2px;"></a>
+        <div><strong>Bulbula Brokers</strong><span>Control Center</span></div>
         <button class="b-sidebar-close" type="button" data-sidebar-close aria-label="Close navigation">×</button>
       </div>
       <nav class="b-staff-nav" aria-label="Staff navigation">
@@ -99,7 +101,7 @@ if ($isAdmin) $navGroups['Administration'] = [
       <header class="b-staff-header">
         <div class="b-staff-header__left">
           <button class="b-mobile-menu" type="button" data-sidebar-open aria-label="Open navigation"><?= $icon('listings') ?></button>
-          <div class="b-staff-breadcrumb"><span>Bulbula.et</span><span>/</span><strong><?= View::e(ucwords(str_replace('-', ' ', (string) $activeNav))) ?></strong></div>
+          <div class="b-staff-breadcrumb"><span>Bulbula Brokers</span><span>/</span><strong><?= View::e(ucwords(str_replace('-', ' ', (string) $activeNav))) ?></strong></div>
         </div>
         <div class="b-staff-header__actions">
           <span class="b-system-status"><i></i> Systems operational</span>

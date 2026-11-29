@@ -8,7 +8,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 
 /**
  * Transactional mail adapter backed by the mature PHPMailer open-source project.
- * Keeps vendor behavior behind a small Bulbula.et API for maintainability.
+ * Keeps vendor behavior behind a small Bulbula Brokers API for maintainability.
  */
 final class Mailer
 {
@@ -60,7 +60,7 @@ final class Mailer
             }
 
             $fromEmail = (string) Config::get('mail.from_email', 'no-reply@bulbula.et');
-            $fromName  = (string) Config::get('mail.from_name', 'Bulbula.et Verification');
+            $fromName  = (string) Config::get('mail.from_name', 'Bulbula Brokers Verification');
             if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
                 return ['ok' => false, 'error' => 'Configured sender email is invalid.'];
             }

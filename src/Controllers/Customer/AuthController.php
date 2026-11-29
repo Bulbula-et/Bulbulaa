@@ -39,7 +39,7 @@ final class AuthController
         $devOtp       = Session::get('otp_dev_preview');
 
         $html = View::render('customer/login', [
-            'pageTitle'    => 'Sign In to Bulbula.et',
+            'pageTitle'    => 'Sign In to Bulbula Brokers',
             'canonicalUrl' => '/auth/login',
             'request'      => $request,
             'customer'     => null,
@@ -56,7 +56,7 @@ final class AuthController
     {
         if ($this->authService->currentCustomer() !== null) return Response::redirect('/account');
         return Response::html(View::render('customer/register', [
-            'pageTitle' => 'Create Your Bulbula.et Account', 'canonicalUrl' => '/auth/register',
+            'pageTitle' => 'Create Your Bulbula Brokers Account', 'canonicalUrl' => '/auth/register',
             'request' => $request, 'customer' => null,
             'googleClientId' => (string) Config::get('auth.google_client_id', ''),
             'oldName' => Session::flash('register_name'), 'oldEmail' => Session::flash('register_email'),
@@ -95,7 +95,7 @@ final class AuthController
         $pending = $this->registration->pending();
         if ($pending === null) { Session::flash('error', 'Verification expired. Start registration again.'); return Response::redirect('/auth/register'); }
         return Response::html(View::render('customer/registration-verify', [
-            'pageTitle'=>'Verify your email — Bulbula.et', 'canonicalUrl'=>'/auth/register/verify',
+            'pageTitle'=>'Verify your email — Bulbula Brokers', 'canonicalUrl'=>'/auth/register/verify',
             'request'=>$request, 'customer'=>null, 'pendingEmail'=>$pending['email'],
             'devCode'=>Session::get('registration_dev_preview'),
         ]));
@@ -145,7 +145,7 @@ final class AuthController
     public function showRestoreAccount(Request $request): Response
     {
         $customer=$this->authService->pendingRestoreCustomer();if($customer===null)return Response::redirect('/auth/login');
-        return Response::html(View::render('customer/restore-account',['pageTitle'=>'Restore Your Account — Bulbula.et','canonicalUrl'=>'/auth/restore-account','request'=>$request,'customer'=>null,'pendingCustomer'=>$customer]));
+        return Response::html(View::render('customer/restore-account',['pageTitle'=>'Restore Your Account — Bulbula Brokers','canonicalUrl'=>'/auth/restore-account','request'=>$request,'customer'=>null,'pendingCustomer'=>$customer]));
     }
 
     public function restoreAccount(Request $request): Response
@@ -170,7 +170,7 @@ final class AuthController
             Session::forget('password_reset_verified_at');
         }
         return Response::html(View::render('customer/forgot-password', [
-            'pageTitle' => 'Recover Your Password — Bulbula.et', 'canonicalUrl' => '/auth/forgot-password',
+            'pageTitle' => 'Recover Your Password — Bulbula Brokers', 'canonicalUrl' => '/auth/forgot-password',
             'request' => $request, 'customer' => null,
             'pendingEmail' => Session::get('password_reset_email'), 'devOtp' => Session::get('password_reset_dev_preview'),
             'resetVerified' => (int) Session::get('password_reset_customer_id', 0) > 0,
@@ -207,7 +207,7 @@ final class AuthController
     {
         if ((int) Session::get('password_reset_customer_id', 0) <= 0) return Response::redirect('/auth/forgot-password');
         return Response::html(View::render('customer/reset-password', [
-            'pageTitle' => 'Choose a New Password — Bulbula.et', 'canonicalUrl' => '/auth/reset-password',
+            'pageTitle' => 'Choose a New Password — Bulbula Brokers', 'canonicalUrl' => '/auth/reset-password',
             'request' => $request, 'customer' => null,
         ]));
     }
@@ -306,7 +306,7 @@ final class AuthController
         }
         $url = rtrim((string) Config::get('app.url', ''), '/') . '/auth/google/bridge/continue?flow=' . rawurlencode($flow);
         return Response::html(View::render('customer/google-bridge-wait', [
-            'pageTitle' => 'Continue with Google in a Browser — Bulbula.et',
+            'pageTitle' => 'Continue with Google in a Browser — Bulbula Brokers',
             'request' => $request, 'customer' => null, 'browserUrl' => $url,
         ]));
     }
@@ -333,7 +333,7 @@ final class AuthController
         $flow = (string) $request->query('flow', '');
         if (!$this->googleBridge->available($flow)) return Response::html('This Google sign-in link has expired or was used. Return to Telegram and start again.', 410);
         return Response::html(View::render('customer/google-bridge-browser', [
-            'pageTitle' => 'Verify with Google — Bulbula.et', 'request' => $request,
+            'pageTitle' => 'Verify with Google — Bulbula Brokers', 'request' => $request,
             'customer' => null, 'flow' => $flow, 'googleClientId' => (string) Config::get('auth.google_client_id', ''),
         ]));
     }

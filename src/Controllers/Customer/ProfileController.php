@@ -42,7 +42,7 @@ final class ProfileController
         }
 
         $html = View::render('customer/profile', [
-            'pageTitle'    => 'My Bulbula Identity & Controls — Bulbula.et',
+            'pageTitle'    => 'My Bulbula Identity & Controls — Bulbula Brokers',
             'canonicalUrl' => '/account',
             'request'      => $request,
             'customer'     => $customer,

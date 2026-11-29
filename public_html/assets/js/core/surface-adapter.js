@@ -24,8 +24,8 @@
         try {
           if (typeof tg.ready === 'function') tg.ready();
           if (typeof tg.expand === 'function') tg.expand();
-          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FFFAF5');
-          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#FFFAF5');
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#F7FBF4');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#F7FBF4');
         } catch (_) {}
       } else {
         document.documentElement.dataset.surface = 'web';

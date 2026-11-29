@@ -59,7 +59,7 @@ final class SearchController
         }
 
         $html = View::render('public/search', [
-            'pageTitle'        => implode(' — ', $titleParts) . ' | Bulbula.et',
+            'pageTitle'        => implode(' — ', $titleParts) . ' | Bulbula Brokers',
             'metaDescription'  => 'Search houses, apartments, land, cars and equipment for sale or rent across Bole Bulbula, Addis Ababa.',
             'canonicalUrl'     => '/search',
             'request'          => $request,

@@ -5,7 +5,7 @@ use Bulbula\Core\View;
 /**
  * C-01 Homepage — Cloned Multi-Screen & Wide-Web Layout:
  * 1. Top Search + Square Filter Button & Framed Scenic Hero Banner + 3 Quick Action Tiles (Images 1, 2 & 3)
- * 2. "Why Bole Bulbula Residents Choose Bulbula.et" 2-Col Section with 3 Circular Stats + 3 Stacked Feature Cards (Image 3 WANDER.ph)
+ * 2. "Why Bole Bulbula Residents Choose Bulbula Brokers" 2-Col Section with 3 Circular Stats + 3 Stacked Feature Cards (Image 3 WANDER.ph)
  * 3. Tinted Rounded "Top Categories" Container with 2-in-a-Row Mobile / 4-in-a-Row Desktop Full-Bleed Blended Cards (Image 1 Screen 2 & Image 3)
  * 4. "Latest listings" 2-in-a-Row Mobile / 4-in-a-Row Desktop Visual Cards (Image 1 & Image 2)
  * 5. "Browse by offer" Filter Pills + Horizontal Media-Left Rows (Image 2 Right Screen & Image 1 Middle Screens)
@@ -25,7 +25,7 @@ $sponsoredHome = $sponsoredHome ?? [];
   <div class="b-container b-hero-section__container">
     <!-- Framed Rounded Sunset Hero Box -->
     <div class="b-wander-hero">
-      <img src="<?= View::asset('img/cards/hero-bole-bulbula-bg.jpg') ?>" alt="Bole Bulbula, Addis Ababa Sunset Boulevard" class="b-wander-hero__bg">
+      <img src="<?= View::asset('img/cards/hero-brokers.jpg') ?>" alt="Modern villas and tree-lined streets in Addis Ababa" class="b-wander-hero__bg" width="1408" height="768">
       <div class="b-wander-hero__overlay"></div>
 
       <!-- Left Editorial & Search Column -->
@@ -224,7 +224,7 @@ $sponsoredHome = $sponsoredHome ?? [];
       <div>
         <div class="b-section__eyebrow">Verified Broker Listings</div>
         <h2 style="font-size: clamp(1.45rem, 2.6vw, 2.15rem); line-height: 1.18;">
-          Why Residents Choose Bulbula.et for Everyday Local Discovery
+          Why Residents Choose Bulbula Brokers for Everyday Local Discovery
         </h2>
         <p style="margin-top: var(--space-3); font-size: var(--text-sm); color: var(--neutral-600);">
           From 93 Mazoria to Mariam Mazoria, our Addis Ababa operations team verifies every branch location, phone number, and opening schedule so you never waste a trip.

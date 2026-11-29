@@ -35,7 +35,7 @@ final class NearbyController
         $payload = $this->discoveryService->getNearbyPayload($lat, $lng, max(500, min(15000, $radius)), $customerId);
 
         $html = View::render('public/nearby', [
-            'pageTitle'       => 'Nearby Businesses & Distance Discovery — Bulbula.et',
+            'pageTitle'       => 'Nearby Businesses & Distance Discovery — Bulbula Brokers',
             'metaDescription' => 'Find verified branches near your location in Bole Bulbula or browse by neighborhood area without sharing GPS.',
             'canonicalUrl'    => '/nearby',
             'request'         => $request,

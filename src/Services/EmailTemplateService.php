@@ -142,7 +142,7 @@ final class EmailTemplateService
                 if (str_contains($attribute->value, '{{')) throw new \InvalidArgumentException('Placeholders are allowed only in visible text, not attributes.');
                 if (!in_array($attribute->name, ['href','src'], true)) continue;
                 $url = parse_url($attribute->value);
-                if (!is_array($url) || strtolower((string)($url['scheme'] ?? '')) !== 'https' || strtolower((string)($url['host'] ?? '')) !== $host) throw new \InvalidArgumentException('Links and images must use the configured Bulbula.et HTTPS origin.');
+                if (!is_array($url) || strtolower((string)($url['scheme'] ?? '')) !== 'https' || strtolower((string)($url['host'] ?? '')) !== $host) throw new \InvalidArgumentException('Links and images must use the configured Bulbula Brokers HTTPS origin.');
             }
         }
     }

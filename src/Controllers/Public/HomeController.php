@@ -26,7 +26,7 @@ final class HomeController
         $payload    = $this->discoveryService->getHomePayload($request->surface(), $customerId);
 
         $html = View::render('public/home', [
-            'pageTitle'      => 'Bulbula.et — Houses, cars and land for sale or rent in Bole Bulbula',
+            'pageTitle'      => 'Bulbula Brokers — Houses, cars and land for sale or rent in Bole Bulbula',
             'metaDescription'=> 'Browse verified broker listings: apartments and houses for rent or sale, cars, land and commercial space in Bole Bulbula, Addis Ababa.',
             'canonicalUrl'   => '/',
             'request'        => $request,

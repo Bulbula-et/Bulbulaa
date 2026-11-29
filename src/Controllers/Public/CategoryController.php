@@ -28,7 +28,7 @@ final class CategoryController
         $customer = $this->authService->currentCustomer();
 
         $html = View::render('public/categories', [
-            'pageTitle'       => 'Browse Categories & Subcategories — Bulbula.et Directory',
+            'pageTitle'       => 'Browse Categories & Subcategories — Bulbula Brokers Directory',
             'metaDescription' => 'Explore Bole Bulbula businesses by controlled 2-level categories and subcategories in English and Amharic.',
             'canonicalUrl'    => '/categories',
             'request'         => $request,
@@ -48,12 +48,12 @@ final class CategoryController
 
         $payload = $this->discoveryService->getCategoryDestination($slug, null, $request->surface(), $customerId, $this->listingFilters($request));
         if ($payload === null) {
-            return Response::html(View::renderStandaloneError(404, 'Category Not Found', 'The requested category is not in the Bulbula.et catalogue.'), 404);
+            return Response::html(View::renderStandaloneError(404, 'Category Not Found', 'The requested category is not in the Bulbula Brokers catalogue.'), 404);
         }
 
         $cat = $payload['category'];
         $html = View::render('public/category-area', [
-            'pageTitle'        => $cat['name_en'] . ' in Bole Bulbula — Bulbula.et Directory',
+            'pageTitle'        => $cat['name_en'] . ' in Bole Bulbula — Bulbula Brokers Directory',
             'metaDescription'  => ($cat['description_en'] ?? ('Verified ' . $cat['name_en'] . ' branches in Bole Bulbula, Addis Ababa.')),
             'canonicalUrl'     => '/c/' . $cat['slug'],
             'request'          => $request,
@@ -89,7 +89,7 @@ final class CategoryController
         $area = $payload['area'];
 
         $html = View::render('public/category-area', [
-            'pageTitle'        => $cat['name_en'] . ' in ' . $area['name_en'] . ' (' . $area['sub_city_en'] . ') — Bulbula.et',
+            'pageTitle'        => $cat['name_en'] . ' in ' . $area['name_en'] . ' (' . $area['sub_city_en'] . ') — Bulbula Brokers',
             'metaDescription'  => 'Discover verified ' . $cat['name_en'] . ' branches operating in ' . $area['name_en'] . ', Addis Ababa.',
             'canonicalUrl'     => '/a/' . $area['slug'] . '/' . $cat['slug'],
             'request'          => $request,

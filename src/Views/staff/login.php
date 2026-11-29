@@ -15,7 +15,7 @@ $isDebug  = !empty($isDebug);
       </div>
       <h1 style="font-size: var(--text-2xl); margin-top: var(--space-3);">Staff Console Sign In</h1>
       <p style="font-size: var(--text-sm); color: var(--neutral-600); margin-top: 0.35rem;">
-        Sign in with your Bulbula.et Operator or Administrator credentials to access verification, moderation, and audit queues.
+        Sign in with your Bulbula Brokers Operator or Administrator credentials to access verification, moderation, and audit queues.
       </p>
     </div>
 

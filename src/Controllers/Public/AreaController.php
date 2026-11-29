@@ -28,7 +28,7 @@ final class AreaController
         $customer = $this->authService->currentCustomer();
 
         $html = View::render('public/areas', [
-            'pageTitle'       => 'Local Areas in Bole Bulbula — Bulbula.et Directory',
+            'pageTitle'       => 'Local Areas in Bole Bulbula — Bulbula Brokers Directory',
             'metaDescription' => 'Browse property, vehicles and land across Bole Bulbula, 93 Mazoria, St. Mary (Mariam), and Bulbula Condominium.',
             'canonicalUrl'    => '/areas',
             'request'         => $request,
@@ -45,7 +45,7 @@ final class AreaController
         $slug       = (string) $request->param('area_slug', '');
         $area       = $this->areaRepo->findBySlug($slug);
         if ($area === null) {
-            return Response::html(View::renderStandaloneError(404, 'Area Not Found', 'The requested local area is not in the Bulbula.et catalogue.'), 404);
+            return Response::html(View::renderStandaloneError(404, 'Area Not Found', 'The requested local area is not in the Bulbula Brokers catalogue.'), 404);
         }
 
         $customer   = $this->authService->currentCustomer();
@@ -53,7 +53,7 @@ final class AreaController
         $search     = $this->discoveryService->search('', null, $slug, false, $request->surface(), $customerId);
 
         $html = View::render('public/category-area', [
-            'pageTitle'       => 'Businesses in ' . $area['name_en'] . ' (' . $area['sub_city_en'] . ') — Bulbula.et',
+            'pageTitle'       => 'Businesses in ' . $area['name_en'] . ' (' . $area['sub_city_en'] . ') — Bulbula Brokers',
             'metaDescription' => 'Explore verified property, vehicle and land listings in ' . $area['name_en'] . ', Addis Ababa.',
             'canonicalUrl'    => '/a/' . $area['slug'],
             'request'         => $request,

@@ -7,8 +7,9 @@ $currentPath = isset($request) ? $request->path() : '/';
 <!-- Single Frosted-Glass Apple-Style Header -->
 <header class="b-header">
   <div class="b-container b-header__inner">
-    <a href="/" class="b-logo-link" aria-label="Bulbula.et home">
-      <img src="<?= View::asset('img/logo-temp.svg') ?>" alt="Bulbula.et" class="b-logo-img">
+    <a href="/" class="b-logo-link" aria-label="Bulbula Brokers home">
+      <img src="<?= View::asset('img/brand/icon-192.png') ?>" alt="" class="b-logo-img" width="38" height="38">
+      <span class="b-wordmark">Bulbula <b>Brokers</b></span>
     </a>
 
     <nav class="b-nav" aria-label="Primary Navigation">

@@ -21,7 +21,7 @@ final class StaffTwoFactorService
             public function getQRCodeImage(string $qrText, int $size): string { return ''; }
             public function getMimeType(): string { return 'text/plain'; }
         };
-        $this->totp = new TwoFactorAuth($manualProvider, 'Bulbula.et Staff', 6, 30);
+        $this->totp = new TwoFactorAuth($manualProvider, 'Bulbula Brokers Staff', 6, 30);
     }
 
     public function createSecret(): string

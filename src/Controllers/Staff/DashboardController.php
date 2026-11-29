@@ -41,7 +41,7 @@ final class DashboardController
         $gates   = $this->gateRepo->allIndexed();
 
         $html = View::render('staff/dashboard', [
-            'pageTitle' => 'Staff Operations Console — Bulbula.et V1',
+            'pageTitle' => 'Staff Operations Console — Bulbula Brokers V1',
             'activeNav' => 'dashboard',
             'staff'     => $staff,
             'summary'   => $summary,

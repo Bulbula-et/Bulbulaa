@@ -7,7 +7,7 @@ $oldName=$oldName??'';$oldEmail=$oldEmail??'';
 <div class="b-container" style="padding:var(--space-12) var(--space-5);max-width:32rem">
   <section class="b-card" style="padding:var(--space-8)">
     <span class="b-badge b-badge--orange">Personal account</span>
-    <h1 style="font-size:var(--text-2xl);margin-top:var(--space-3)">Create your Bulbula.et account</h1>
+    <h1 style="font-size:var(--text-2xl);margin-top:var(--space-3)">Create your Bulbula Brokers account</h1>
     <p style="font-size:var(--text-sm);color:var(--neutral-600);margin:.35rem 0 var(--space-5)">Save trusted places and publish reviews. Your account is created only after you verify your email with a six-digit code.</p>
     <form method="POST" action="/auth/register" style="display:grid;gap:var(--space-3)" autocomplete="on" data-customer-password-form data-registration-form>
       <?= Csrf::field() ?>

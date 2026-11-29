@@ -6,7 +6,7 @@ $rawTopic = (string) ($policySlug ?? ($topic ?? 'about'));
 $topic    = $rawTopic === 'sponsored' ? 'sponsorship' : $rawTopic;
 
 $policyTabs = [
-    'about'        => ['url' => '/about',                 'label' => 'About Bulbula.et'],
+    'about'        => ['url' => '/about',                 'label' => 'About Bulbula Brokers'],
     'editorial'    => ['url' => '/policies/editorial',    'label' => 'Editorial Standards'],
     'verification' => ['url' => '/policies/verification', 'label' => 'Verification & Quality Control'],
     'sponsorship'  => ['url' => '/policies/sponsorship',  'label' => 'Sponsored Content'],
@@ -20,7 +20,7 @@ $policyTabs = [
     <div class="b-section__eyebrow">Trust &amp; Transparency</div>
     <h1>Platform Standards &amp; Governance</h1>
     <p style="margin-top: var(--space-2);">
-      How Bulbula.et verifies Bole Bulbula businesses, protects organic ranking integrity, and safeguards resident privacy.
+      How Bulbula Brokers verifies Bole Bulbula businesses, protects organic ranking integrity, and safeguards resident privacy.
     </p>
 
     <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: var(--space-5);">
@@ -44,7 +44,7 @@ $policyTabs = [
           <span class="b-badge b-badge--orange">Permission and editorial controls</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Permissioned Editorial Onboarding Standard</h2>
           <p>
-            Bulbula.et is a company-operated listings marketplace focused on Bole Bulbula, Addis Ababa. Unlike scraped directories, no business or branch listing can be published without a linked, active <strong>GRANTED Business Permission Record</strong> collected by our Addis Ababa operations staff via recorded field visit, signed form, or verified representative confirmation.
+            Bulbula Brokers is a company-operated listings marketplace focused on Bole Bulbula, Addis Ababa. Unlike scraped directories, no business or branch listing can be published without a linked, active <strong>GRANTED Business Permission Record</strong> collected by our Addis Ababa operations staff via recorded field visit, signed form, or verified representative confirmation.
           </p>
         </div>
         <div>
@@ -64,7 +64,7 @@ $policyTabs = [
         <div>
           <h3 style="margin-bottom: var(--space-2);">Honest prices and availability</h3>
           <p>
-            Bulbula.et never invents a price. When a broker has not supplied one the listing reads <em>Price on request</em>. Each listing is either <em>for sale</em> or <em>for rent</em>, and once it is sold or rented it leaves the marketplace but its record and final price stay in the archive.
+            Bulbula Brokers never invents a price. When a broker has not supplied one the listing reads <em>Price on request</em>. Each listing is either <em>for sale</em> or <em>for rent</em>, and once it is sold or rented it leaves the marketplace but its record and final price stay in the archive.
           </p>
         </div>
       <?php elseif ($topic === 'sponsorship'): ?>
@@ -72,7 +72,7 @@ $policyTabs = [
           <span class="b-badge b-badge--orange">Commercial integrity</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Strict Separation of Sponsored &amp; Organic Results</h2>
           <p>
-            Paid placements on Bulbula.et are limited to three clearly labeled formats: <strong>Homepage Promotion</strong>, <strong>Category Sponsorship</strong>, and <strong>Search Placement</strong>. Every paid placement is time-bounded, sold at a fixed ETB package price, and requires Administrator approval.
+            Paid placements on Bulbula Brokers are limited to three clearly labeled formats: <strong>Homepage Promotion</strong>, <strong>Category Sponsorship</strong>, and <strong>Search Placement</strong>. Every paid placement is time-bounded, sold at a fixed ETB package price, and requires Administrator approval.
           </p>
         </div>
         <div>
@@ -100,7 +100,7 @@ $policyTabs = [
           <span class="b-badge b-badge--blue">Data minimisation</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Privacy, Password-Free Identity &amp; Account Rights</h2>
           <p>
-            Bulbula.et uses password-free authentication (Email One-Time Passcodes and Google Sign-In) across both Web and Telegram Mini App surfaces. Guest visitors can search, browse categories, explore corridors, and submit listing correction reports without creating an account.
+            Bulbula Brokers uses password-free authentication (Email One-Time Passcodes and Google Sign-In) across both Web and Telegram Mini App surfaces. Guest visitors can search, browse categories, explore corridors, and submit listing correction reports without creating an account.
           </p>
         </div>
         <div>
@@ -112,9 +112,9 @@ $policyTabs = [
       <?php elseif ($topic === 'terms'): ?>
         <div>
           <span class="b-badge b-badge--orange">Terms of use</span>
-          <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Bulbula.et Terms of Service</h2>
+          <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">Bulbula Brokers Terms of Service</h2>
           <p>
-            By using Bulbula.et on Web or Telegram Mini App, you agree to use listing details and landmarks for lawful personal discovery in Addis Ababa, and not to scrape, republish, or submit fraudulent reviews or false correction reports.
+            By using Bulbula Brokers on Web or Telegram Mini App, you agree to use listing details and landmarks for lawful personal discovery in Addis Ababa, and not to scrape, republish, or submit fraudulent reviews or false correction reports.
           </p>
         </div>
       <?php else: ?>
@@ -122,7 +122,7 @@ $policyTabs = [
           <span class="b-badge b-badge--orange">Bole Bulbula pilot</span>
           <h2 style="margin-top: var(--space-2); margin-bottom: var(--space-2);">1. Company-Operated Local Coverage</h2>
           <p>
-            Bulbula.et is a company-operated listings marketplace serving Bole Bulbula, Addis Ababa (93 Mazoria, Mariam Mazoria, Bulbula Condominiums, and Gorge / Airport Side). Every listing goes through permissioned onboarding, duplicate checking, and quality control by our operations team.
+            Bulbula Brokers is a company-operated listings marketplace serving Bole Bulbula, Addis Ababa (93 Mazoria, Mariam Mazoria, Bulbula Condominiums, and Gorge / Airport Side). Every listing goes through permissioned onboarding, duplicate checking, and quality control by our operations team.
           </p>
         </div>
         <div>

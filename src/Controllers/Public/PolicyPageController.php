@@ -112,7 +112,7 @@ ROBOTS;
         $customer = $this->authService->currentCustomer();
 
         $titles = [
-            'about'        => 'How Bulbula.et Works — Permissioned Local Discovery',
+            'about'        => 'How Bulbula Brokers Works — Permissioned Local Discovery',
             'editorial'    => 'Editorial & Permissioned Listing Standards',
             'verification' => 'Field Verification & Quality Control Policy',
             'reviews'      => 'Review Participation & Pre-Publication Moderation Policy',
@@ -125,7 +125,7 @@ ROBOTS;
         $selectedSlug = isset($titles[$slug]) ? $slug : 'about';
 
         $html = View::render('public/policy', [
-            'pageTitle'       => $titles[$selectedSlug] . ' | Bulbula.et',
+            'pageTitle'       => $titles[$selectedSlug] . ' | Bulbula Brokers',
             'metaDescription' => 'Learn how Bulbula Staff collect, verify, and maintain authorised property, vehicle and land listings in Bole Bulbula, Addis Ababa.',
             'canonicalUrl'    => $selectedSlug === 'about' ? '/about' : '/policies/' . $selectedSlug,
             'request'         => $request,

@@ -12,7 +12,7 @@ $devOtp       = $devOtp ?? null;
   <section class="b-card" style="padding: var(--space-8);">
     <div>
       <span class="b-badge b-badge--orange">Secure customer access</span>
-      <h1 style="font-size: var(--text-2xl); margin-top: var(--space-3);">Sign In to Bulbula.et</h1>
+      <h1 style="font-size: var(--text-2xl); margin-top: var(--space-3);">Sign In to Bulbula Brokers</h1>
       <p style="font-size: var(--text-sm); color: var(--neutral-600); margin-top: 0.35rem;">
         Sign in to save places or write and manage reviews across Web and Telegram.
       </p>
@@ -39,7 +39,7 @@ $devOtp       = $devOtp ?? null;
         <div><div style="display:flex;justify-content:space-between;gap:var(--space-2)"><label class="b-label" for="login-password">Password</label><a href="/auth/forgot-password" style="font-size:var(--text-xs)">Forgot password?</a></div><input id="login-password" type="password" name="password" class="b-input" autocomplete="current-password" required></div>
         <button type="submit" class="b-btn b-btn--primary">Sign in</button>
       </form>
-      <p style="font-size:var(--text-xs);text-align:center;margin:var(--space-3) 0">New to Bulbula.et? <a href="/auth/register">Create an account</a></p>
+      <p style="font-size:var(--text-xs);text-align:center;margin:var(--space-3) 0">New to Bulbula Brokers? <a href="/auth/register">Create an account</a></p>
       <details style="border-top:1px solid var(--color-border-subtle);padding-top:var(--space-3)"><summary style="cursor:pointer;font-size:var(--text-xs);font-weight:700">Sign in with a one-time email code</summary>
       <form method="POST" action="/auth/otp/request" style="display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-3)">
         <?= Csrf::field() ?>

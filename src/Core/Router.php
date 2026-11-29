@@ -72,7 +72,7 @@ final class Router
             View::renderStandaloneError(
                 404,
                 'Page Not Found',
-                'The page or branch listing you requested could not be found in the Bulbula.et directory.'
+                'The page or branch listing you requested could not be found in the Bulbula Brokers directory.'
             ),
             404
         );

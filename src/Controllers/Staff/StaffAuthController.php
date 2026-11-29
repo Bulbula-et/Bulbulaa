@@ -28,7 +28,7 @@ final class StaffAuthController
         }
 
         $html = View::render('staff/login', [
-            'pageTitle'    => 'Staff Console Sign In — Bulbula.et',
+            'pageTitle'    => 'Staff Console Sign In — Bulbula Brokers',
             'canonicalUrl' => '/staff/login',
             'request'      => $request,
             'returnTo'     => $returnTo,
@@ -77,7 +77,7 @@ final class StaffAuthController
         }
         $enrollment = $this->staffAuth->enrollmentDetails();
         return Response::html(View::render('staff/two-factor', [
-            'pageTitle' => 'Staff Two-Factor Verification — Bulbula.et',
+            'pageTitle' => 'Staff Two-Factor Verification — Bulbula Brokers',
             'request' => $request,
             'staffPending' => $staff,
             'enrollment' => $enrollment,

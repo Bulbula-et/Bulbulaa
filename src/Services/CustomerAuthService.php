@@ -132,15 +132,15 @@ final class CustomerAuthService
         $safeCode = htmlspecialchars($code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $action = match ($purpose) { 'PASSWORD_RESET' => 'reset your password', 'VERIFY_EMAIL' => 'verify your email', 'SENSITIVE_ACTION' => 'confirm a sensitive account action', default => 'sign in' };
         $html = '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;color:#1f2937">'
-              . '<div style="color:#EA6A15;font-weight:800;font-size:20px">Bulbula.et</div>'
+              . '<div style="color:#058202;font-weight:800;font-size:20px">Bulbula Brokers</div>'
               . '<h1 style="font-size:24px;margin:20px 0 8px">Your verification code</h1>'
               . '<p>Use this one-time code to ' . $action . '. It expires in ' . $minutes . ' minutes.</p>'
               . '<div style="font-size:34px;letter-spacing:8px;font-weight:800;background:#FFF5EB;border:1px solid #FFEBDA;border-radius:14px;padding:18px;text-align:center">' . $safeCode . '</div>'
               . '<p style="font-size:13px;color:#6b7280">If you did not request this code, you can safely ignore this email. Never share the code with anyone.</p></div>';
-        $text = "Your Bulbula.et code to {$action} is {$code}. It expires in {$minutes} minutes. Never share this code.";
+        $text = "Your Bulbula Brokers code to {$action} is {$code}. It expires in {$minutes} minutes. Never share this code.";
 
         $templateKey = match ($purpose) { 'PASSWORD_RESET'=>'otp_password_reset', 'VERIFY_EMAIL'=>'otp_verify_email', 'SENSITIVE_ACTION'=>'otp_sensitive_action', default=>'otp_sign_in' };
-        $message = (new EmailTemplateService())->render($templateKey, ['code'=>$code,'minutes'=>(string)$minutes], ['subject'=>$code . ' is your Bulbula.et verification code','html'=>$html,'text'=>$text]);
+        $message = (new EmailTemplateService())->render($templateKey, ['code'=>$code,'minutes'=>(string)$minutes], ['subject'=>$code . ' is your Bulbula Brokers verification code','html'=>$html,'text'=>$text]);
         $mail = Mailer::send($email, $message['subject'], $message['html'], $message['text']);
         if (!$mail['ok'] && !$isDev) {
             return ['ok' => false, 'error' => 'We could not deliver your verification email. Please try again later.'];

@@ -60,7 +60,7 @@ final class ErrorHandler
             header('X-Request-ID: ' . Logger::requestId());
         }
         echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            . '<title>Service unavailable · Bulbula.et</title><body><main><h1>Something went wrong</h1>'
+            . '<title>Service unavailable · Bulbula Brokers</title><body><main><h1>Something went wrong</h1>'
             . '<p>Please try again. If the problem continues, reference request <code>'
             . htmlspecialchars(Logger::requestId(), ENT_QUOTES, 'UTF-8') . '</code>.</p></main></body></html>';
     }
