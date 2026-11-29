@@ -102,11 +102,15 @@ $hasFilters     = $q !== '' || $catFilter !== '' || $areaFilter !== '' || $offer
         </div>
 
         <div class="b-sh__field b-sh__field--price">
-          <label class="b-sh__label" for="search-min">Price (ETB)</label>
-          <div class="b-sh__control b-sh__control--range">
-            <input class="b-sh__input" id="search-min" type="number" min="0" step="1000" name="price_min" value="<?= View::e((string) $priceMin) ?>" placeholder="Min" inputmode="numeric">
+          <span class="b-sh__label" id="search-price-label">Price (ETB)</span>
+          <div class="b-sh__range" role="group" aria-labelledby="search-price-label">
+            <div class="b-sh__control">
+              <input class="b-sh__input" id="search-min" type="number" min="0" step="1000" name="price_min" value="<?= View::e((string) $priceMin) ?>" placeholder="Min" inputmode="numeric" aria-label="Minimum price (ETB)">
+            </div>
             <span class="b-sh__range-dash" aria-hidden="true"></span>
-            <input class="b-sh__input" id="search-max" type="number" min="0" step="1000" name="price_max" value="<?= View::e((string) $priceMax) ?>" placeholder="Max" inputmode="numeric" aria-label="Maximum price (ETB)">
+            <div class="b-sh__control">
+              <input class="b-sh__input" id="search-max" type="number" min="0" step="1000" name="price_max" value="<?= View::e((string) $priceMax) ?>" placeholder="Max" inputmode="numeric" aria-label="Maximum price (ETB)">
+            </div>
           </div>
         </div>
 

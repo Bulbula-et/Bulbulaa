@@ -2000,15 +2000,35 @@
   border-color: var(--neutral-300);
 }
 
+/* The control — not the bare field — carries the focus state; base.css applies
+   a 3px ring to every :focus-visible element, which would draw a second box
+   inside the field (that is what made the price inputs look doubled). */
 .b-sh__control:focus-within {
   border-color: var(--orange-500);
-  box-shadow: 0 0 0 4px rgba(5, 130, 2, 0.10);
+  box-shadow: var(--focus-ring-orange);
 }
 
 .b-sh__control-icon {
   flex-shrink: 0;
   color: var(--neutral-500);
   margin-right: 0.55rem;
+}
+
+.b-sh input,
+.b-sh select {
+  border: 0 none;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.b-sh input:focus,
+.b-sh input:focus-visible,
+.b-sh select:focus,
+.b-sh select:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .b-sh__input,
@@ -2037,12 +2057,12 @@
 }
 
 /* Strip the number spinners on the price range */
-.b-sh__control--range .b-sh__input::-webkit-outer-spin-button,
-.b-sh__control--range .b-sh__input::-webkit-inner-spin-button {
+.b-sh__range .b-sh__input::-webkit-outer-spin-button,
+.b-sh__range .b-sh__input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-.b-sh__control--range .b-sh__input {
+.b-sh__range .b-sh__input {
   -moz-appearance: textfield;
   appearance: textfield;
   text-align: left;
@@ -2063,21 +2083,22 @@
   text-overflow: ellipsis;
 }
 
-.b-sh__control--range {
-  padding: 0 0.35rem;
-  gap: 0.15rem;
+.b-sh__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.3rem;
 }
 
-.b-sh__control--range .b-sh__input {
-  padding: 0 0.5rem;
+.b-sh__range .b-sh__control {
+  padding: 0 0.6rem;
 }
 
 .b-sh__range-dash {
-  width: 8px;
+  width: 7px;
   height: 1.5px;
-  flex-shrink: 0;
   border-radius: 2px;
-  background: var(--neutral-300);
+  background: var(--neutral-400);
 }
 
 .b-sh__control--compact {
