@@ -162,7 +162,16 @@ grep '820ea43633d09d1d3714b5d85370cc0a' storage/logs/bulbula.log
 ```
 
 Look at `exception.class`, `exception.file`, `exception.line` and the first `trace` frame.
-The message itself is hashed, but class + file + line identify the failure precisely.
+The message itself is hashed, but class + file + line identify the failure precisely, and
+database failures also carry `exception.sqlstate` and `exception.driver_code`:
+
+| `driver_code` | Meaning |
+| --- | --- |
+| 1045 | Access denied for user — wrong username/password, or user not attached to the database |
+| 1049 | Unknown database — `database.database` does not exist |
+| 1146 | Table doesn't exist — schema not imported into *this* database |
+| 1054 | Unknown column — the table exists but is the old prototype shape |
+| 2002 | Cannot connect — wrong host (use `localhost` on cPanel) |
 
 **Run the health check** (cPanel → Terminal, or any shell in the web root):
 
