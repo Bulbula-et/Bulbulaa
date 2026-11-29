@@ -17,7 +17,17 @@ $canonicalPath  = '/b/' . ($b['business_slug'] ?? '') . '/' . ($b['branch_slug']
 $actionEndpoint = $canonicalPath . '/act';
 $flashSuccess   = $flashSuccess ?? null;
 $flashError     = $flashError ?? null;
-$coverImg       = View::branchImage($b);
+$photoSlides    = [];
+foreach (($b['media'] ?? []) as $photoRow) {
+    $photoPath = trim((string) ($photoRow['file_path'] ?? ''));
+    if ($photoPath === '') continue;
+    $photoSlides[] = [
+        'src'   => $photoPath,
+        'label' => trim((string) ($photoRow['alt_text_en'] ?? '')) ?: (string) ($b['branch_name_en'] ?? 'Listing photo'),
+    ];
+    if (count($photoSlides) >= 5) break;
+}
+$coverImg       = $photoSlides !== [] ? (string) $photoSlides[0]['src'] : View::branchImage($b);
 $price          = ListingPrice::fromRow($b);
 $offer          = OfferType::tryFrom((string) ($b['offer_type'] ?? '')) ?? OfferType::SALE;
 $availability   = AvailabilityStatus::tryFrom((string) ($b['availability_status'] ?? '')) ?? AvailabilityStatus::AVAILABLE;
@@ -106,7 +116,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
     <?php
       $catImg  = View::categoryImage((string) ($b['primary_category_slug'] ?? ''));
       $areaImg = View::areaImage((string) ($b['area_slug'] ?? ''));
-      $gallerySlides = [
+      $gallerySlides = $photoSlides !== [] ? $photoSlides : [
           ['src' => $coverImg, 'label' => ($b['branch_name_en'] ?? 'Branch') . ' — Main View'],
           ['src' => $catImg,   'label' => ($b['primary_category_name_en'] ?? 'Category') . ' — Interior'],
           ['src' => $areaImg,  'label' => ($b['area_name_en'] ?? 'Bole Bulbula') . ' — Corridor'],

@@ -16,7 +16,6 @@
   if (!form) return;
 
   const submitButton = form.querySelector('[data-submit-label]');
-  const busyLabel = form.dataset.busyLabel || 'Saving…';
   let dirty = false;
 
   const holderOf = (input) => input.closest('.b-lst-field') || input.closest('label') || input.parentElement;
@@ -113,11 +112,9 @@
     }
 
     dirty = false;
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.classList.add('is-busy');
-      submitButton.textContent = busyLabel;
-    }
+
+    // form-busy.js owns the button state; it waits for the whole dispatch so a
+    // cancelled confirmation never leaves a dead button behind.
   }, true);
 
   /* Submitting a different form on the page (e.g. a photo upload) is a
@@ -134,12 +131,12 @@
     event.returnValue = '';
   });
 
-  /* Back/forward cache restore: never leave the button locked. */
+  /* Back/forward cache restore: the button is never left in a busy state. */
   window.addEventListener('pageshow', () => {
     if (!submitButton) return;
     submitButton.disabled = false;
     submitButton.classList.remove('is-busy');
-    submitButton.textContent = submitButton.dataset.submitLabel || 'Record listing & queue for QC';
+    submitButton.textContent = submitButton.dataset.submitLabel || submitButton.textContent;
   });
 
   const serverError = form.querySelector('.b-lst-form__error');

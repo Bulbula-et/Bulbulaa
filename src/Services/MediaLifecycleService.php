@@ -20,33 +20,107 @@ final class MediaLifecycleService
         private readonly AuditService $audit=new AuditService()
     ) {}
 
-    public function replaceCover(int $branchId,array $file,string $altText,int $staffId): array
+    /**
+     * Add one or more photos to a listing (multiple files per upload).
+     *
+     * The first photo on an empty listing becomes the cover; library photos
+     * follow in the order they were chosen. Each file fails independently, so a
+     * single bad image never discards the rest of the batch.
+     *
+     * @param array<int, array{name?:string,type?:string,tmp_name?:string,error?:int,size?:int}> $files
+     * @return array{ok:bool,added:int,ids:array<int,int>,errors:array<int,string>,error?:string,total?:int}
+     */
+    public function addPhotos(int $branchId, array $files, string $altText, int $staffId, int $maxActive = 12): array
     {
-        $branch=$this->branchRepo->findByIdForStaff($branchId);
-        if ($branch===null) return ['ok'=>false,'error'=>'Branch not found.'];
-        $permission=$this->permissionRepo->findActiveForBusiness((int)$branch['business_id']);
-        if ($permission===null || (int)($branch['active_permission_id']??0)!==(int)$permission['id']) return ['ok'=>false,'error'=>'Media replacement requires the Branch active granted permission.'];
-        $altText=mb_substr(trim($altText),0,180,'UTF-8');
-        if ($altText==='') return ['ok'=>false,'error'=>'Alternative text is required.'];
-        $processed=$this->files->process($file,$branchId);
-        if (!$processed['ok']) return $processed;
-        $old=array_values(array_filter($this->mediaRepo->listActiveForBranch($branchId),static fn(array $m):bool=>(string)$m['media_type']==='COVER'));
-        $tokens=$this->quarantineAll($old);
-        if ($tokens===null) { $this->files->deleteProcessed((string)$processed['file_path']); return ['ok'=>false,'error'=>'Existing media could not be secured for replacement.']; }
-        $pdo=Database::pdo();
-        try {
-            $pdo->beginTransaction();
-            $this->mediaRepo->deactivateIds(array_column($old,'id'));
-            $id=$this->mediaRepo->insertBranchCover(['business_id'=>$branch['business_id'],'branch_id'=>$branchId,'permission_id'=>$permission['id'],'file_path'=>$processed['file_path'],'width'=>$processed['width'],'height'=>$processed['height'],'size'=>$processed['size'],'alt_text_en'=>$altText,'staff_id'=>$staffId]);
-            $this->audit->logStaffAction($staffId,'PERMITTED_MEDIA_REPLACED','media_asset',$id,['replaced_media_ids'=>array_map('intval',array_column($old,'id'))],['branch_id'=>$branchId,'permission_id'=>(int)$permission['id']]);
-            $pdo->commit();
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            $this->restoreAll($tokens);$this->files->deleteProcessed((string)$processed['file_path']);
-            return ['ok'=>false,'error'=>'Media replacement failed without changing the active cover.'];
+        $branch = $this->branchRepo->findByIdForStaff($branchId);
+        if ($branch === null) return ['ok' => false, 'added' => 0, 'ids' => [], 'errors' => [], 'error' => 'That listing no longer exists.'];
+
+        $permission = $this->permissionRepo->findActiveForBusiness((int) $branch['business_id']);
+        if ($permission === null) {
+            return ['ok' => false, 'added' => 0, 'ids' => [], 'errors' => [], 'error' => 'This listing has no granted authority record, so photos cannot be attached to it.'];
         }
-        $this->purgeAll($tokens);Cache::invalidateTags(['branches']);
-        return ['ok'=>true,'media_id'=>$id];
+
+        $existing = $this->mediaRepo->listActiveForBranch($branchId);
+        $slots = $maxActive - count($existing);
+        if ($slots <= 0) {
+            return ['ok' => false, 'added' => 0, 'ids' => [], 'errors' => [], 'error' => 'This listing already holds ' . $maxActive . ' photos. Remove one before adding another.'];
+        }
+
+        $altBase = mb_substr(trim($altText), 0, 160);
+        if ($altBase === '') $altBase = (string) ($branch['branch_name_en'] ?? 'Listing photo');
+
+        $hasCover = false;
+        foreach ($existing as $asset) {
+            if ((string) ($asset['media_type'] ?? '') === 'COVER') $hasCover = true;
+        }
+
+        $order = $this->mediaRepo->nextDisplayOrder($branchId);
+        $added = 0;
+        $ids = [];
+        $errors = [];
+
+        foreach ($files as $file) {
+            if ($added >= $slots) {
+                $errors[] = 'Only ' . $maxActive . ' photos are allowed per listing; the remaining files were skipped.';
+                break;
+            }
+            if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+
+            $processed = $this->files->process($file, $branchId);
+            if (empty($processed['ok'])) {
+                $name = (string) ($file['name'] ?? 'That file');
+                $errors[] = $name . ': ' . (string) ($processed['error'] ?? 'upload rejected.');
+                continue;
+            }
+
+            try {
+                $id = $this->mediaRepo->insertAsset([
+                    'business_id' => (int) $branch['business_id'],
+                    'branch_id' => $branchId,
+                    'permission_id' => (int) $permission['id'],
+                    'media_type' => $hasCover ? 'GALLERY_PHOTO' : 'COVER',
+                    'file_path' => (string) $processed['file_path'],
+                    'width' => (int) $processed['width'],
+                    'height' => (int) $processed['height'],
+                    'size' => (int) $processed['size'],
+                    'alt_text_en' => $altBase,
+                    'display_order' => $order,
+                    'staff_id' => $staffId,
+                ]);
+            } catch (Throwable $e) {
+                $this->files->deleteProcessed((string) $processed['file_path']);
+                error_log('Photo insert failed: ' . $e->getMessage());
+                $errors[] = (string) ($file['name'] ?? 'A photo') . ': could not be saved.';
+                continue;
+            }
+
+            $hasCover = true;
+            $order++;
+            $added++;
+            $ids[] = $id;
+        }
+
+        if ($added > 0) {
+            $this->audit->logStaffAction(
+                $staffId,
+                'PERMITTED_MEDIA_ADDED',
+                'branch',
+                $branchId,
+                null,
+                ['added_media_ids' => $ids, 'permission_id' => (int) $permission['id']],
+                $added . ' photo' . ($added === 1 ? '' : 's') . ' added to the listing.'
+            );
+            try { Cache::invalidateTags(['branches']); } catch (Throwable) {}
+        }
+
+        return [
+            'ok' => $added > 0,
+            'added' => $added,
+            'ids' => $ids,
+            'errors' => $errors,
+            'total' => count($existing) + $added,
+            'error' => $added === 0 ? ($errors[0] ?? 'No photo was received.') : null,
+        ];
     }
 
     public function remove(int $branchId,int $mediaId,string $reason,int $staffId): array

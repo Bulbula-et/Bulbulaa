@@ -80,7 +80,15 @@ final class BranchRepository
             c.listing_profile AS listing_profile,
             a.slug AS area_slug,
             a.name_en AS area_name_en,
-            a.name_am AS area_name_am
+            a.name_am AS area_name_am,
+            (
+                SELECT m.file_path
+                FROM media_assets m
+                WHERE m.is_active = 1
+                  AND (m.branch_id = br.id OR (m.branch_id IS NULL AND m.business_id = br.business_id))
+                ORDER BY (m.branch_id = br.id) DESC, (m.media_type = 'COVER') DESC, m.display_order ASC, m.id ASC
+                LIMIT 1
+            ) AS cover_image_url
         FROM branches br
         INNER JOIN businesses bz ON bz.id = br.business_id
         INNER JOIN categories c ON c.id = bz.primary_category_id

@@ -18,6 +18,56 @@ final class MediaUploadService
 
     public function __construct(private readonly bool $requireHttpUpload = true) {}
 
+    /**
+     * PHP reports a multi-file input as parallel arrays; flatten it into one
+     * standard file array per upload so the pipeline can loop over them.
+     *
+     * @return array<int, array{name:string,type:string,tmp_name:string,error:int,size:int}>
+     */
+    public static function normaliseUploads(string $field): array
+    {
+        if (!isset($_FILES[$field]) || !is_array($_FILES[$field])) return [];
+        $raw = $_FILES[$field];
+        if (!isset($raw['name']) || !is_array($raw['name'])) {
+            return is_string($raw['name'] ?? null) ? [$raw] : [];
+        }
+
+        $files = [];
+        foreach (array_keys($raw['name']) as $index) {
+            $files[] = [
+                'name' => (string) ($raw['name'][$index] ?? ''),
+                'type' => (string) ($raw['type'][$index] ?? ''),
+                'tmp_name' => (string) ($raw['tmp_name'][$index] ?? ''),
+                'error' => (int) ($raw['error'][$index] ?? UPLOAD_ERR_NO_FILE),
+                'size' => (int) ($raw['size'][$index] ?? 0),
+            ];
+        }
+        return $files;
+    }
+
+    /** Human-readable ceiling for the UI: PHP's per-file and per-request limits. */
+    public static function limits(): array
+    {
+        $bytes = static function (string $value): int {
+            $value = trim($value);
+            if ($value === '') return 0;
+            $unit = strtolower(substr($value, -1));
+            $number = (float) $value;
+            return (int) match ($unit) {
+                'g' => $number * 1024 ** 3,
+                'm' => $number * 1024 ** 2,
+                'k' => $number * 1024,
+                default => $number,
+            };
+        };
+        return [
+            'file' => $bytes((string) ini_get('upload_max_filesize')),
+            'request' => $bytes((string) ini_get('post_max_size')),
+            'max_files' => (int) ini_get('max_file_uploads'),
+            'gd' => extension_loaded('gd') && class_exists(\finfo::class),
+        ];
+    }
+
     /** @return array{ok: bool, error?: string, file_path?: string, width?: int, height?: int, size?: int, mime?: string} */
     public function process(array $file, int $branchId): array
     {
@@ -142,7 +192,7 @@ final class MediaUploadService
     private function uploadError(int $error): string
     {
         return match ($error) {
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The uploaded image exceeds the server size limit.',
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The image is larger than this server accepts (' . trim((string) ini_get('upload_max_filesize')) . ' per file).',
             UPLOAD_ERR_PARTIAL => 'The image upload was incomplete.',
             UPLOAD_ERR_NO_FILE => 'Choose an image to upload.',
             UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION => 'The server could not securely receive the image.',

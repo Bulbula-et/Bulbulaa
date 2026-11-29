@@ -15,6 +15,7 @@ use Bulbula\Repositories\ListingHistoryRepository;
 use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\TaxonomyRepository;
 use Bulbula\Services\MediaLifecycleService;
+use Bulbula\Services\MediaUploadService;
 use Bulbula\Services\ListingLifecycleService;
 use Bulbula\Services\ListingOpsService;
 use Bulbula\Services\StaffAuthService;
@@ -216,6 +217,7 @@ final class ListingController
             'editError'    => $editError,
             'sharedBroker' => $this->branchRepo->countForBusiness((int) $branch['business_id']) > 1,
             'media'        => $media,
+            'uploadLimits' => MediaUploadService::limits(),
             'hasPhoto'     => $media !== [],
         ], 'staff');
 
@@ -268,20 +270,93 @@ final class ListingController
         return Response::redirect('/staff/listings');
     }
 
+    /** Add one or several cover/library photos to a listing. */
     public function uploadMedia(Request $request): Response
     {
         $returnTo = $this->returnTo($request);
-        if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect($returnTo); }
-        $staff=$this->staffAuth->currentStaff();
-        $result=$this->mediaLifecycle->replaceCover(
-            (int)$request->param('branch_id',0),
-            $request->file('branch_image')??[],
-            (string)$request->input('alt_text_en',''),
-            (int)($staff['id']??0)
+        $branchId = (int) $request->param('branch_id', 0);
+        $wantsJson = str_contains(strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? '')), 'application/json');
+
+        // A body bigger than post_max_size arrives empty, which would otherwise
+        // look like an expired security token.
+        if ($this->postTooLarge()) {
+            $limits = MediaUploadService::limits();
+            $message = 'That upload is larger than this server accepts. The request limit is about '
+                . $this->mbLabel($limits['request']) . '; try fewer photos at a time.';
+            if ($wantsJson) return Response::json(['ok' => false, 'error' => $message], 413);
+            Session::flash('error', $message);
+            return Response::redirect($returnTo);
+        }
+
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) {
+            $message = 'Security token expired. Reload the page and try the upload again.';
+            if ($wantsJson) return Response::json(['ok' => false, 'error' => $message], 419);
+            Session::flash('error', $message);
+            return Response::redirect($returnTo);
+        }
+
+        $files = MediaUploadService::normaliseUploads('branch_images');
+
+        if ($files === []) {
+            $single = $request->file('branch_image');
+            if (is_array($single) && (int) ($single['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $files = [$single];
+            }
+        }
+
+        if ($files === []) {
+            $message = 'Choose at least one photo to upload (JPEG, PNG or WebP).';
+            if ($wantsJson) return Response::json(['ok' => false, 'error' => $message], 422);
+            Session::flash('error', $message);
+            return Response::redirect($returnTo);
+        }
+
+        $staff = $this->staffAuth->currentStaff();
+        $result = $this->mediaLifecycle->addPhotos(
+            $branchId,
+            $files,
+            (string) $request->input('alt_text_en', ''),
+            (int) ($staff['id'] ?? 0)
         );
-        if(!$result['ok'])Session::flash('error','Media rejected: '.(string)($result['error']??'Operation failed.'));
-        else Session::flash('success','Cover photo saved. The listing can now be published.');
+
+        $added = (int) ($result['added'] ?? 0);
+        $errors = array_values(array_filter((array) ($result['errors'] ?? []), static fn($e): bool => is_string($e) && $e !== ''));
+
+        if ($added === 0) {
+            $message = (string) ($result['error'] ?? 'The photo could not be uploaded.');
+            if ($wantsJson) return Response::json(['ok' => false, 'error' => $message, 'errors' => $errors], 422);
+            Session::flash('error', 'Photo upload rejected: ' . $message);
+            return Response::redirect($returnTo);
+        }
+
+        $message = $added . ' photo' . ($added === 1 ? '' : 's') . ' added. The listing now has '
+            . (int) ($result['total'] ?? $added) . ' photo' . (((int) ($result['total'] ?? $added)) === 1 ? '' : 's') . '.';
+        if ($errors !== []) {
+            $message .= ' Skipped: ' . implode(' ', array_slice($errors, 0, 3));
+        }
+
+        if ($wantsJson) {
+            // The uploader reloads the page, so the summary must survive it.
+            Session::flash('success', $message);
+            return Response::json(['ok' => true, 'added' => $added, 'message' => $message, 'errors' => $errors]);
+        }
+        Session::flash('success', $message);
         return Response::redirect($returnTo);
+    }
+
+    /** Normalise PHP's own size strings to megabytes for a friendly message. */
+    private function mbLabel(int $bytes): string
+    {
+        if ($bytes <= 0) return 'this server\'s configured limit';
+        return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
+    }
+
+    private function postTooLarge(): bool
+    {
+        $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        if ($length <= 0) return false;
+        $limits = MediaUploadService::limits();
+        return $limits['request'] > 0 && $length > $limits['request'];
     }
 
     /** Where a media action should land: the listing register or the editor. */

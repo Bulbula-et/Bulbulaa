@@ -125,10 +125,12 @@ if ($isAdmin) $navGroups['Administration'] = [
     </div>
   </div>
   <script src="<?= View::asset('js/core/confirm-actions.js') ?>" defer></script>
+  <script src="<?= View::asset('js/core/form-busy.js') ?>" defer></script>
   <script src="<?= View::asset('js/staff-shell.js') ?>" defer></script>
   <?php if ($activeNav === 'listings'): ?>
     <script src="<?= View::asset('js/modules/staff-listing-form.js') ?>" defer></script>
     <script src="<?= View::asset('js/modules/staff-listing-menu.js') ?>" defer></script>
+    <script src="<?= View::asset('js/modules/photo-upload.js') ?>" defer></script>
   <?php endif; ?>
   <?php if (in_array($activeNav, ['dashboard', 'analytics', 'campaigns'], true)): ?>
     <script src="<?= View::asset('vendor/chartjs/chart.umd.min.js') ?>" defer></script>
