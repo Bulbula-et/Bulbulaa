@@ -292,6 +292,33 @@
   border-radius: 12px;
 }
 
+/* Wide screens have no horizontal scroll, so let the row menu escape the card
+   instead of being clipped by the wrapper's overflow. Narrow screens stay
+   scrollable; there the menu is floated with position:fixed (see
+   staff-listing-menu.js). */
+@media (min-width: 1100px) {
+  .b-lst-table-wrap {
+    overflow: visible;
+  }
+
+  /* Keep the card's rounded corners without clipping the row menu. */
+  .b-lst-table thead th:first-child {
+    border-top-left-radius: 12px;
+  }
+
+  .b-lst-table thead th:last-child {
+    border-top-right-radius: 12px;
+  }
+
+  .b-lst-table tbody tr:last-child td:first-child {
+    border-bottom-left-radius: 12px;
+  }
+
+  .b-lst-table tbody tr:last-child td:last-child {
+    border-bottom-right-radius: 12px;
+  }
+}
+
 .b-lst-table td {
   padding: 10px 14px;
 }
@@ -420,6 +447,15 @@
 .b-lst-menu[open] > summary {
   border-color: #b9cde0;
   background: #f2f8fd;
+}
+
+/* The inventory table scrolls horizontally, which would clip an absolutely
+   positioned panel: staff-listing-menu.js lifts the open panel to fixed. */
+.b-lst-menu__panel.is-floating {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 120;
 }
 
 .b-lst-menu__panel {
