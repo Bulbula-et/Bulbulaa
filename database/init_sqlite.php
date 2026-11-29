@@ -436,7 +436,7 @@ INSERT INTO search_query_logs (surface, query_normalized, area_id, category_id, 
 ('TELEGRAM_MINI_APP', 'land 500 sqm', 4, 41, 1);
 
 INSERT INTO public_reports (target_type, branch_id, business_id, issue_category, details_text, workflow_status, reporter_contact_email) VALUES
-('BRANCH_LISTING', 4, 2, 'WRONG_DETAILS', 'The Vitz listing shows 98,000 km but the odometer reads 104,000 km.', 'OPEN', 'visitor@example.com');
+('BRANCH_LISTING', 4, 2, 'OTHER', 'The Vitz listing shows 98,000 km but the odometer reads 104,000 km.', 'OPEN', 'visitor@example.com');
 
 INSERT INTO audit_logs (actor_type, actor_staff_id, action_code, entity_type, entity_id, after_state_json, reason_notes) VALUES
 ('STAFF', 2, 'LISTING_AND_PERMISSION_CREATED', 'branch', 1, '{\"business_id\":1,\"permission_id\":1,\"status\":\"PENDING_QC\",\"offer_type\":\"RENT\",\"price_amount\":45000}', 'Apartment listing recorded with signed mandate'),
