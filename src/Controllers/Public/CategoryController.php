@@ -46,7 +46,7 @@ final class CategoryController
         $customer   = $this->authService->currentCustomer();
         $customerId = $customer ? (int) $customer['id'] : null;
 
-        $payload = $this->discoveryService->getCategoryDestination($slug, null, $request->surface(), $customerId);
+        $payload = $this->discoveryService->getCategoryDestination($slug, null, $request->surface(), $customerId, $this->listingFilters($request));
         if ($payload === null) {
             return Response::html(View::renderStandaloneError(404, 'Category Not Found', 'The requested category is not in the Bulbula.et catalogue.'), 404);
         }
@@ -64,6 +64,7 @@ final class CategoryController
             'sponsoredResults' => $payload['sponsored_results'],
             'allAreas'         => $payload['all_areas'],
             'allCategories'    => $payload['all_categories'],
+            'filters'          => $payload['filters'],
         ]);
 
         return Response::html($html);
@@ -79,7 +80,7 @@ final class CategoryController
         $customer     = $this->authService->currentCustomer();
         $customerId   = $customer ? (int) $customer['id'] : null;
 
-        $payload = $this->discoveryService->getCategoryDestination($categorySlug, $areaSlug, $request->surface(), $customerId);
+        $payload = $this->discoveryService->getCategoryDestination($categorySlug, $areaSlug, $request->surface(), $customerId, $this->listingFilters($request));
         if ($payload === null || $payload['area'] === null) {
             return Response::html(View::renderStandaloneError(404, 'Category or Area Not Found', 'The requested Category-by-Area destination does not exist.'), 404);
         }
@@ -99,8 +100,21 @@ final class CategoryController
             'sponsoredResults' => $payload['sponsored_results'],
             'allAreas'         => $payload['all_areas'],
             'allCategories'    => $payload['all_categories'],
+            'filters'          => $payload['filters'],
         ]);
 
         return Response::html($html);
+    }
+
+    /** @return array{offer_type:string,price_min:string,price_max:string,bedrooms:string,sort:string} */
+    private function listingFilters(Request $request): array
+    {
+        return [
+            'offer_type' => (string) $request->query('offer_type', ''),
+            'price_min'  => (string) $request->query('price_min', ''),
+            'price_max'  => (string) $request->query('price_max', ''),
+            'bedrooms'   => (string) $request->query('bedrooms', ''),
+            'sort'       => (string) $request->query('sort', 'organic'),
+        ];
     }
 }

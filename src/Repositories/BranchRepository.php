@@ -5,6 +5,7 @@ namespace Bulbula\Repositories;
 
 use Bulbula\Core\Cache;
 use Bulbula\Core\Database;
+use Bulbula\Domain\Policies\ListingClosurePolicy;
 use Bulbula\Domain\ValueObjects\Coordinates;
 
 /**
@@ -34,6 +35,31 @@ final class BranchRepository
             br.opening_hours_status,
             br.opening_hours_json,
             br.services_products_json,
+            br.offer_type,
+            br.price_amount,
+            br.price_currency,
+            br.price_period,
+            br.price_negotiable,
+            br.available_from,
+            br.expires_at,
+            br.attributes_json,
+            br.bedrooms,
+            br.bathrooms,
+            br.size_sqm,
+            br.furnishing,
+            br.vehicle_year,
+            br.mileage_km,
+            br.transmission,
+            br.fuel_type,
+            br.item_condition,
+            br.availability_status,
+            br.reserved_at,
+            br.closed_at,
+            br.closed_by_staff_id,
+            br.close_reason_code,
+            br.close_notes,
+            br.final_price_amount,
+            br.final_price_currency,
             br.publication_status,
             br.is_verified,
             br.last_verified_at,
@@ -51,6 +77,7 @@ final class BranchRepository
             c.name_en AS primary_category_name_en,
             c.name_am AS primary_category_name_am,
             c.icon_key AS primary_category_icon,
+            c.listing_profile AS listing_profile,
             a.slug AS area_slug,
             a.name_en AS area_name_en,
             a.name_am AS area_name_am
@@ -61,35 +88,81 @@ final class BranchRepository
     ";
 
     /**
-     * C-01 Homepage Featured / Verified Branches in Launch Area.
+     * Publicly discoverable inventory: published, still transactable, not expired.
+     * SOLD / RENTED / WITHDRAWN / EXPIRED records are deliberately excluded —
+     * they remain in the console and on their direct-link tombstone only.
      */
-    public function listPublishedForHome(int $limit = 9): array
+    public static function activeListingSql(string $alias = 'br'): string
     {
-        return Cache::remember('branches:home:' . $limit, 600, ['branches'], function () use ($limit): array {
-            $sql = self::BASE_PUBLIC_SELECT . "
-                WHERE br.publication_status = 'PUBLISHED'
+        return "({$alias}.publication_status = 'PUBLISHED'
+                 AND {$alias}.availability_status IN ('AVAILABLE','RESERVED')
+                 AND ({$alias}.expires_at IS NULL OR {$alias}.expires_at > CURRENT_TIMESTAMP))";
+    }
+
+    /** Published or "temporarily closed" listing that is still transactable. */
+    public static function liveListingSql(string $alias = 'br'): string
+    {
+        return "({$alias}.publication_status IN ('PUBLISHED','TEMPORARILY_CLOSED')
+                 AND {$alias}.availability_status IN ('AVAILABLE','RESERVED')
+                 AND ({$alias}.expires_at IS NULL OR {$alias}.expires_at > CURRENT_TIMESTAMP))";
+    }
+
+    /**
+     * C-01 Homepage Featured / Verified Listings, optionally per offer type.
+     */
+    public function listPublishedForHome(int $limit = 9, ?string $offerType = null): array
+    {
+        $offerType = $offerType !== null ? strtoupper(trim($offerType)) : null;
+        $cacheKey = 'branches:home:' . $limit . ':' . ($offerType ?? 'ALL');
+
+        return Cache::remember($cacheKey, 600, ['branches'], function () use ($limit, $offerType): array {
+            $conditions = [self::activeListingSql('br')];
+            $params = [];
+            if ($offerType !== null && $offerType !== '') {
+                $conditions[] = 'br.offer_type = :offer_type';
+                $params[':offer_type'] = $offerType;
+            }
+            $sql = self::BASE_PUBLIC_SELECT . '
+                WHERE ' . implode(' AND ', $conditions) . '
                 ORDER BY br.is_verified DESC, COALESCE(br.published_rating_avg, 0) DESC, br.id ASC
-                LIMIT " . max(1, min(24, $limit));
-            return Database::fetchAll($sql);
+                LIMIT ' . max(1, min(24, $limit));
+            return Database::fetchAll($sql, $params);
         });
     }
 
     /**
-     * C-02 Search across business names, branch names, categories, areas, and controlled aliases.
-     * Organic ordering is strictly independent of paid sponsorship (C-16).
+     * C-02 Listing search across titles, descriptions, categories, areas and aliases.
+     * Organic ordering stays strictly independent of paid sponsorship (C-16).
+     *
+     * @param array{offer_type?:string,price_min?:mixed,price_max?:mixed,bedrooms?:mixed,sort?:string} $filters
      */
     public function searchOrganic(
         string $query = '',
         ?int $categoryId = null,
         ?int $areaId = null,
         bool $verifiedOnly = false,
-        int $limit = 30
+        int $limit = 30,
+        array $filters = []
     ): array {
-        $qNorm = mb_strtolower(trim($query), 'UTF-8');
-        $cacheKey = sprintf('branches:search:%s:%d:%d:%d:%d', md5($qNorm), (int) $categoryId, (int) $areaId, $verifiedOnly ? 1 : 0, $limit);
+        $qNorm     = mb_strtolower(trim($query), 'UTF-8');
+        $offerType = strtoupper(trim((string) ($filters['offer_type'] ?? '')));
+        $priceMin  = self::numericFilter($filters['price_min'] ?? null);
+        $priceMax  = self::numericFilter($filters['price_max'] ?? null);
+        $bedrooms  = (int) ($filters['bedrooms'] ?? 0);
+        $sort      = strtolower(trim((string) ($filters['sort'] ?? 'organic')));
 
-        return Cache::remember($cacheKey, 300, ['branches', 'categories', 'areas'], function () use ($qNorm, $categoryId, $areaId, $verifiedOnly, $limit): array {
-            $conditions = ["br.publication_status = 'PUBLISHED'"];
+        $cacheKey = sprintf(
+            'branches:search:%s:%d:%d:%d:%d:%s',
+            md5($qNorm),
+            (int) $categoryId,
+            (int) $areaId,
+            $verifiedOnly ? 1 : 0,
+            $limit,
+            md5(json_encode([$offerType, $priceMin, $priceMax, $bedrooms, $sort]) ?: '')
+        );
+
+        return Cache::remember($cacheKey, 300, ['branches', 'categories', 'areas'], function () use ($qNorm, $categoryId, $areaId, $verifiedOnly, $limit, $offerType, $priceMin, $priceMax, $bedrooms, $sort): array {
+            $conditions = [self::activeListingSql('br')];
             $params = [];
 
             if ($categoryId !== null && $categoryId > 0) {
@@ -112,6 +185,26 @@ final class BranchRepository
                 $conditions[] = 'br.is_verified = 1';
             }
 
+            if (in_array($offerType, ['SALE', 'RENT', 'LEASE'], true)) {
+                $conditions[] = 'br.offer_type = :offer_type';
+                $params[':offer_type'] = $offerType;
+            }
+
+            if ($priceMin !== null) {
+                $conditions[] = 'br.price_amount >= :price_min';
+                $params[':price_min'] = $priceMin;
+            }
+
+            if ($priceMax !== null) {
+                $conditions[] = 'br.price_amount <= :price_max';
+                $params[':price_max'] = $priceMax;
+            }
+
+            if ($bedrooms > 0) {
+                $conditions[] = 'br.bedrooms >= :bedrooms';
+                $params[':bedrooms'] = $bedrooms;
+            }
+
             if ($qNorm !== '') {
                 $like = '%' . $qNorm . '%';
                 $conditions[] = "(
@@ -119,37 +212,55 @@ final class BranchRepository
                     OR LOWER(COALESCE(bz.name_am, '')) LIKE :q2
                     OR LOWER(br.branch_name_en) LIKE :q3
                     OR LOWER(COALESCE(bz.brand_summary_en, '')) LIKE :q4
-                    OR LOWER(c.name_en) LIKE :q5
-                    OR LOWER(COALESCE(c.name_am, '')) LIKE :q6
-                    OR LOWER(a.name_en) LIKE :q7
-                    OR LOWER(COALESCE(br.landmark_notes_en, '')) LIKE :q8
+                    OR LOWER(COALESCE(bz.brand_description_en, '')) LIKE :q5
+                    OR LOWER(c.name_en) LIKE :q6
+                    OR LOWER(COALESCE(c.name_am, '')) LIKE :q7
+                    OR LOWER(a.name_en) LIKE :q8
+                    OR LOWER(COALESCE(br.landmark_notes_en, '')) LIKE :q9
+                    OR LOWER(COALESCE(br.address_line_en, '')) LIKE :q10
+                    OR LOWER(COALESCE(br.attributes_json, '')) LIKE :q11
                     OR EXISTS (
                         SELECT 1 FROM category_aliases ca
                         WHERE (ca.category_id = bz.primary_category_id
                                OR ca.category_id IN (SELECT bsc2.category_id FROM business_secondary_categories bsc2 WHERE bsc2.business_id = bz.id))
-                          AND LOWER(ca.alias_term) LIKE :q9
+                          AND LOWER(ca.alias_term) LIKE :q12
                     )
                     OR EXISTS (
                         SELECT 1 FROM area_aliases aa
-                        WHERE aa.area_id = br.area_id AND LOWER(aa.alias_term) LIKE :q10
+                        WHERE aa.area_id = br.area_id AND LOWER(aa.alias_term) LIKE :q13
                     )
                 )";
-                for ($i = 1; $i <= 10; $i++) {
+                for ($i = 1; $i <= 13; $i++) {
                     $params[':q' . $i] = $like;
                 }
             }
 
-            $whereSql = implode(' AND ', $conditions);
-            $safeLimit = max(1, min(60, $limit));
+            $orderBy = match ($sort) {
+                'price_asc'  => 'CASE WHEN br.price_amount IS NULL THEN 1 ELSE 0 END ASC, br.price_amount ASC, br.id DESC',
+                'price_desc' => 'CASE WHEN br.price_amount IS NULL THEN 1 ELSE 0 END ASC, br.price_amount DESC, br.id DESC',
+                'newest'     => 'CASE WHEN br.published_at IS NULL THEN 1 ELSE 0 END ASC, br.published_at DESC, br.id DESC',
+                'rating'     => 'COALESCE(br.published_rating_avg, 0) DESC, br.published_review_count DESC, br.id DESC',
+                default      => 'br.is_verified DESC, COALESCE(br.published_rating_avg, 0) DESC, bz.name_en ASC',
+            };
 
+            $safeLimit = max(1, min(60, $limit));
             $sql = self::BASE_PUBLIC_SELECT . "
-                WHERE {$whereSql}
-                ORDER BY br.is_verified DESC, COALESCE(br.published_rating_avg, 0) DESC, bz.name_en ASC
+                WHERE " . implode(' AND ', $conditions) . "
+                ORDER BY {$orderBy}
                 LIMIT {$safeLimit}
             ";
 
             return Database::fetchAll($sql, $params);
         });
+    }
+
+    private static function numericFilter(mixed $value): ?float
+    {
+        if ($value === null || $value === '' || !is_numeric(str_replace(',', '', (string) $value))) {
+            return null;
+        }
+        $number = (float) str_replace(',', '', (string) $value);
+        return $number >= 0 ? $number : null;
     }
 
     /**
@@ -208,27 +319,30 @@ final class BranchRepository
                 ];
             }
 
-            // 3. Published Business / Branch matches
+            // 3. Live listing matches (title, area, broker)
             $branches = Database::fetchAll(
-                "SELECT br.branch_slug, br.branch_name_en, bz.slug AS business_slug, bz.name_en AS business_name_en,
-                        bz.name_am AS business_name_am, a.name_en AS area_name_en, c.name_en AS category_name_en
+                "SELECT br.branch_slug, br.branch_name_en, br.branch_name_am, br.offer_type,
+                        br.price_amount, br.price_currency, br.price_period,
+                        bz.slug AS business_slug, bz.name_en AS business_name_en,
+                        a.name_en AS area_name_en, c.name_en AS category_name_en
                  FROM branches br
                  INNER JOIN businesses bz ON bz.id = br.business_id
                  INNER JOIN areas a ON a.id = br.area_id
                  INNER JOIN categories c ON c.id = bz.primary_category_id
-                 WHERE br.publication_status = 'PUBLISHED'
-                   AND (LOWER(bz.name_en) LIKE :b1 OR LOWER(COALESCE(bz.name_am, '')) LIKE :b2 OR LOWER(br.branch_name_en) LIKE :b3)
-                 ORDER BY br.is_verified DESC
+                 WHERE " . self::activeListingSql('br') . "
+                   AND (LOWER(bz.name_en) LIKE :b1 OR LOWER(br.branch_name_en) LIKE :b2)
+                 ORDER BY br.is_verified DESC, br.id DESC
                  LIMIT 5",
-                [':b1' => $likeAny, ':b2' => $likeAny, ':b3' => $likeAny]
+                [':b1' => $likeAny, ':b2' => $likeAny]
             );
             foreach ($branches as $br) {
+                $price = \Bulbula\Domain\ValueObjects\ListingPrice::fromRow($br);
                 $suggestions[] = [
                     'type'     => 'BRANCH',
-                    'label_en' => $br['business_name_en'] . ' — ' . $br['area_name_en'],
-                    'label_am' => $br['business_name_am'],
+                    'label_en' => $br['branch_name_en'] . ' — ' . $br['area_name_en'],
+                    'label_am' => $br['branch_name_am'],
                     'url'      => '/b/' . $br['business_slug'] . '/' . $br['branch_slug'],
-                    'badge'    => $br['category_name_en'],
+                    'badge'    => $price->amountLabel(),
                 ];
             }
 
@@ -245,7 +359,7 @@ final class BranchRepository
         $box = $visitorCoords->boundingBox($radiusMeters);
 
         $sql = self::BASE_PUBLIC_SELECT . "
-            WHERE br.publication_status = 'PUBLISHED'
+            WHERE " . self::activeListingSql('br') . "
               AND br.latitude IS NOT NULL
               AND br.longitude IS NOT NULL
               AND br.latitude BETWEEN :min_lat AND :max_lat
@@ -292,9 +406,19 @@ final class BranchRepository
                 $params[':br_slug'] = $branchSlug;
             }
 
+            // Live inventory, plus the 200-day direct-link tombstone for closed records.
+            $tombstoneCutoff = (new \DateTimeImmutable('now'))
+                ->modify('-' . ListingClosurePolicy::PUBLIC_TOMBSTONE_DAYS . ' days')
+                ->format('Y-m-d H:i:s');
+            $params[':tombstone_cutoff'] = $tombstoneCutoff;
             $sql = self::BASE_PUBLIC_SELECT . "
                 WHERE bz.slug = :biz_slug
-                  AND br.publication_status IN ('PUBLISHED', 'TEMPORARILY_CLOSED')
+                  AND (
+                        " . self::liveListingSql('br') . "
+                        OR (br.availability_status IN ('SOLD','RENTED','WITHDRAWN','EXPIRED')
+                            AND br.closed_at IS NOT NULL
+                            AND br.closed_at >= :tombstone_cutoff)
+                  )
                 {$branchFilter}
                 LIMIT 1
             ";
@@ -322,7 +446,7 @@ final class BranchRepository
                  FROM branches br
                  INNER JOIN areas a ON a.id = br.area_id
                  WHERE br.business_id = :bid
-                   AND br.publication_status IN ('PUBLISHED', 'TEMPORARILY_CLOSED')
+                   AND " . self::liveListingSql('br') . "
                  ORDER BY br.is_primary_branch DESC, br.id ASC",
                 [':bid' => $branch['business_id']]
             );
@@ -362,10 +486,131 @@ final class BranchRepository
         );
     }
 
-    public function listAllForStaffConsole(int $limit = 100): array
+    /**
+     * Staff console register. Supports the working inventory, the sold/rented
+     * archive, and free-text lookup by title, broker or area.
+     *
+     * @param array{availability?:string,offer_type?:string,q?:string,publication?:string} $filters
+     */
+    public function listAllForStaffConsole(int $limit = 100, array $filters = []): array
     {
-        $sql = self::BASE_PUBLIC_SELECT . ' ORDER BY br.updated_at DESC, br.id DESC LIMIT ' . max(1, min(250, $limit));
+        $conditions = [];
+        $params = [];
+
+        $availability = strtoupper(trim((string) ($filters['availability'] ?? '')));
+        if ($availability === 'ARCHIVED') {
+            $conditions[] = "br.availability_status IN ('SOLD','RENTED','WITHDRAWN','EXPIRED')";
+        } elseif ($availability === 'ACTIVE') {
+            $conditions[] = "br.availability_status IN ('AVAILABLE','RESERVED')";
+        } elseif (in_array($availability, ['AVAILABLE', 'RESERVED', 'SOLD', 'RENTED', 'WITHDRAWN', 'EXPIRED'], true)) {
+            $conditions[] = 'br.availability_status = :availability';
+            $params[':availability'] = $availability;
+        }
+
+        $publication = strtoupper(trim((string) ($filters['publication'] ?? '')));
+        if (in_array($publication, ['DRAFT', 'PENDING_QC', 'PUBLISHED', 'TEMPORARILY_CLOSED', 'PERMANENTLY_CLOSED', 'UNPUBLISHED'], true)) {
+            $conditions[] = 'br.publication_status = :publication';
+            $params[':publication'] = $publication;
+        }
+
+        $offerType = strtoupper(trim((string) ($filters['offer_type'] ?? '')));
+        if (in_array($offerType, ['SALE', 'RENT', 'LEASE'], true)) {
+            $conditions[] = 'br.offer_type = :offer_type';
+            $params[':offer_type'] = $offerType;
+        }
+
+        $q = mb_strtolower(trim((string) ($filters['q'] ?? '')), 'UTF-8');
+        if ($q !== '') {
+            $conditions[] = '(LOWER(br.branch_name_en) LIKE :q1 OR LOWER(bz.name_en) LIKE :q2 OR LOWER(a.name_en) LIKE :q3)';
+            $like = '%' . $q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+        }
+
+        $where = $conditions !== [] ? ' WHERE ' . implode(' AND ', $conditions) : '';
+        $sql = self::BASE_PUBLIC_SELECT . $where . ' ORDER BY br.updated_at DESC, br.id DESC LIMIT ' . max(1, min(250, $limit));
+        return Database::fetchAll($sql, $params);
+    }
+
+    /** Every live listing for the sitemap (no card-limit clamp). */
+    public function listForSitemap(int $limit = 2000): array
+    {
+        $sql = 'SELECT br.branch_slug, bz.slug AS business_slug
+                FROM branches br
+                INNER JOIN businesses bz ON bz.id = br.business_id
+                WHERE ' . self::activeListingSql('br') . '
+                ORDER BY br.id ASC
+                LIMIT ' . max(1, min(5000, $limit));
         return Database::fetchAll($sql);
+    }
+
+    /** Count inventory by availability scope (ACTIVE / ARCHIVED / a specific state). */
+    public function countByAvailabilityScope(string $scope): int
+    {
+        $scope = strtoupper(trim($scope));
+        $sql = 'SELECT COUNT(*) AS total FROM branches br';
+        if ($scope === 'ARCHIVED') {
+            $sql .= " WHERE br.availability_status IN ('SOLD','RENTED','WITHDRAWN','EXPIRED')";
+        } elseif ($scope === 'ACTIVE') {
+            $sql .= " WHERE br.availability_status IN ('AVAILABLE','RESERVED')";
+        } elseif (in_array($scope, ['AVAILABLE', 'RESERVED', 'SOLD', 'RENTED', 'WITHDRAWN', 'EXPIRED'], true)) {
+            $row = Database::fetchOne('SELECT COUNT(*) AS total FROM branches WHERE availability_status = :s', [':s' => $scope]);
+            return (int) ($row['total'] ?? 0);
+        }
+        $row = Database::fetchOne($sql);
+        return (int) ($row['total'] ?? 0);
+    }
+
+    /**
+     * Move a listing along the inventory axis. Publication is changed in the same
+     * statement because a closed listing must never stay publicly discoverable.
+     *
+     * @param array{reason_code?:?string,notes?:?string,final_price?:?float,final_currency?:?string} $closure
+     */
+    public function updateAvailability(
+        int $branchId,
+        string $fromAvailability,
+        string $toAvailability,
+        string $publicationStatus,
+        bool $isVerified,
+        array $closure,
+        int $staffId
+    ): bool {
+        $sql = 'UPDATE branches
+                SET availability_status = :to_avail,
+                    publication_status = :publication,
+                    is_verified = :verified,
+                    reserved_at = CASE WHEN :reserving = 1 THEN CURRENT_TIMESTAMP ELSE reserved_at END,
+                    closed_at = CASE WHEN :closing = 1 THEN CURRENT_TIMESTAMP ELSE NULL END,
+                    closed_by_staff_id = CASE WHEN :closing_actor = 1 THEN :staff_id ELSE NULL END,
+                    close_reason_code = :reason,
+                    close_notes = :notes,
+                    final_price_amount = :final_price,
+                    final_price_currency = :final_currency,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = :id AND availability_status = :from_avail';
+
+        $affected = Database::execute($sql, [
+            ':to_avail'       => $toAvailability,
+            ':publication'    => $publicationStatus,
+            ':verified'       => $isVerified ? 1 : 0,
+            ':reserving'      => $toAvailability === 'RESERVED' ? 1 : 0,
+            ':closing'        => in_array($toAvailability, ['SOLD', 'RENTED', 'WITHDRAWN', 'EXPIRED'], true) ? 1 : 0,
+            ':closing_actor'  => in_array($toAvailability, ['SOLD', 'RENTED', 'WITHDRAWN', 'EXPIRED'], true) ? 1 : 0,
+            ':reason'         => $closure['reason_code'] ?? null,
+            ':notes'          => $closure['notes'] ?? null,
+            ':final_price'    => $closure['final_price'] ?? null,
+            ':final_currency' => $closure['final_currency'] ?? null,
+            ':staff_id'       => $staffId,
+            ':id'             => $branchId,
+            ':from_avail'     => $fromAvailability,
+        ]);
+
+        if ($affected === 1) {
+            Cache::invalidateTags(['branches', 'reviews', 'campaigns']);
+        }
+        return $affected === 1;
     }
 
     public function updateStatusAndVerification(

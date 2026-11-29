@@ -3,6 +3,9 @@ declare(strict_types=1);
 use Bulbula\Core\Config;
 use Bulbula\Core\View;
 use Bulbula\Core\SecurityHeaders;
+use Bulbula\Domain\Enums\AvailabilityStatus;
+use Bulbula\Domain\Enums\OfferType;
+use Bulbula\Domain\ValueObjects\ListingPrice;
 
 /**
  * C-08..C-14 Branch Profile Details View — Cloned from Image 1 Middle-Left "Details" Screen
@@ -18,10 +21,15 @@ $flashSuccess   = $flashSuccess ?? null;
 $flashError     = $flashError ?? null;
 $dayNames       = [0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'];
 $coverImg       = View::branchImage($b);
+$price          = ListingPrice::fromRow($b);
+$offer          = OfferType::tryFrom((string) ($b['offer_type'] ?? '')) ?? OfferType::SALE;
+$availability   = AvailabilityStatus::tryFrom((string) ($b['availability_status'] ?? '')) ?? AvailabilityStatus::AVAILABLE;
+$isClosed       = $availability->isClosed();
+$attributeChips = $b['attribute_summary'] ?? [];
 
 $jsonLd = [
     '@context'    => 'https://schema.org',
-    '@type'       => 'LocalBusiness',
+    '@type'       => 'Product',
     'name'        => (string) ($b['branch_name_en'] ?? $b['business_name_en'] ?? 'Bole Bulbula Business'),
     'description' => (string) ($b['brand_summary_en'] ?? ''),
     'url'         => rtrim((string) Config::get('app.url', 'https://bulbula.et'), '/') . $canonicalPath,
@@ -35,6 +43,14 @@ $jsonLd = [
 ];
 if (!empty($b['phone_primary'])) {
     $jsonLd['telephone'] = (string) $b['phone_primary'];
+}
+if ($price->isKnown()) {
+    $jsonLd['offers'] = [
+        '@type'         => 'Offer',
+        'price'         => (string) (float) $price->amount,
+        'priceCurrency' => $price->currency,
+        'availability'  => $isClosed ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+    ];
 }
 if (!empty($b['latitude']) && !empty($b['longitude'])) {
     $jsonLd['geo'] = [
@@ -129,10 +145,14 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
           <?php endif; ?>
 
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: var(--space-2);">
-            <span class="b-status-pill b-status-pill--<?= View::e($openNow['css_modifier']) ?>">
+            <span class="b-badge b-badge--orange"><?= View::e($offer->label()) ?></span>
+            <span class="b-status-pill b-status-pill--<?= $isClosed ? 'closed' : 'open' ?>">
               <span class="b-status-pill__dot"></span>
-              <span><?= View::e($openNow['badge_label']) ?></span>
+              <span><?= View::e($availability->label()) ?></span>
             </span>
+            <?php if (($b['opening_hours_status'] ?? '') === 'BY_APPOINTMENT' && !$isClosed): ?>
+              <span class="b-badge">Viewing by appointment</span>
+            <?php endif; ?>
 
             <?php if ((int) ($b['published_review_count'] ?? 0) > 0): ?>
               <span class="b-rating b-tabular" style="font-size: var(--text-sm);">
@@ -145,6 +165,9 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
         </div>
 
         <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem;">
+          <div class="b-tabular" style="font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 800; color: var(--orange-700);">
+            <?= View::e($price->display()) ?>
+          </div>
           <?= View::component('trust-badge', [
               'isVerified' => !empty($b['is_verified']),
               'verifiedAt' => $b['last_verified_at'] ?? null,
@@ -153,14 +176,30 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
         </div>
       </div>
 
-      <!-- Description, Multi-Branch Switcher (C-08) & Offerings (D-44) -->
+      <?php if ($isClosed): ?>
+        <div class="b-card" style="margin-top: var(--space-4); padding: var(--space-4); background: var(--neutral-100); border: 1px solid var(--color-border-subtle);">
+          <strong>This listing is no longer available.</strong>
+          <p style="margin: .3rem 0 0; font-size: var(--text-sm); color: var(--neutral-700);">
+            It was <?= View::e(strtolower($availability->label())) ?> and is kept here as a record. The broker may have similar listings available.
+          </p>
+        </div>
+      <?php endif; ?>
+
+      <!-- Description, other listings from the same broker, and item facts -->
       <div style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border-subtle);">
+        <?php if ($attributeChips !== []): ?>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-4);">
+            <?php foreach ($attributeChips as $label => $value): ?>
+              <span class="b-badge" style="font-weight:600;"><?= View::e((string) $label) ?>: <?= View::e((string) $value) ?></span>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
         <?php if (!empty($b['sibling_branches']) && count($b['sibling_branches']) > 1): ?>
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; padding: var(--space-3) var(--space-4); background: var(--orange-50); border: 1px solid var(--orange-200); border-radius: var(--radius-md); margin-bottom: var(--space-4);">
             <span style="font-size: var(--text-xs); font-weight: 700; color: var(--orange-700);">
-              Switch Branch Location (<?= count($b['sibling_branches']) ?> Branches in Bole Bulbula):
+              Other listings from this broker (<?= count($b['sibling_branches']) ?>):
             </span>
-            <select class="b-select" data-branch-switcher aria-label="Switch branch location" style="max-width: 280px; min-height: 36px; font-size: var(--text-xs);">
+            <select class="b-select" data-branch-switcher aria-label="Switch to another listing from this broker" style="max-width: 280px; min-height: 36px; font-size: var(--text-xs);">
               <?php foreach ($b['sibling_branches'] as $sib): ?>
                 <?php $sibUrl = '/b/' . ($b['business_slug'] ?? '') . '/' . ($sib['branch_slug'] ?? ''); ?>
                 <option value="<?= View::e($sibUrl) ?>" <?= ($sib['branch_slug'] ?? '') === ($b['branch_slug'] ?? '') ? 'selected' : '' ?>>
@@ -191,6 +230,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
       </div>
 
       <!-- Direct Action Bar (C-10) -->
+      <?php if (!$isClosed): ?>
       <div class="b-action-bar">
         <?php if (!empty($b['phone_primary'])): ?>
           <a href="tel:<?= View::e($b['phone_primary']) ?>"
@@ -233,6 +273,16 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
           <span>Share</span>
         </button>
       </div>
+      <?php else: ?>
+        <div class="b-action-bar">
+          <a href="/search?offer_type=<?= View::e($offer->value) ?>" class="b-btn b-btn--outline"><span>Browse <?= View::e($offer->label()) ?></span></a>
+          <button type="button" class="b-btn b-btn--ghost-orange" data-share-btn
+                  data-share-title="<?= View::e($b['branch_name_en'] ?? '') ?>"
+                  data-share-url="<?= View::e($canonicalPath) ?>">
+            <span>Share</span>
+          </button>
+        </div>
+      <?php endif; ?>
     </div>
 
     <!-- 2-Column Detail Layout -->
@@ -265,6 +315,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
           </div>
         </div>
 
+        <?php if (($b['listing_profile'] ?? 'GENERIC') === 'GENERIC' && !$isClosed): ?>
         <div class="b-card" style="padding: var(--space-5);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2);">
             <h2 style="font-size: var(--text-lg);">Opening Hours</h2>
@@ -296,6 +347,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
             </table>
           <?php endif; ?>
         </div>
+        <?php endif; ?>
 
         <!-- Reviews (C-13) -->
         <div class="b-card" style="padding: var(--space-5);">

@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS categories (
     icon_key            VARCHAR(64) NULL COMMENT 'SVG icon identifier',
     display_order       INT NOT NULL DEFAULT 0,
     is_active           TINYINT(1) NOT NULL DEFAULT 1,
+    listing_profile     VARCHAR(20) NOT NULL DEFAULT 'GENERIC' COMMENT 'PROPERTY|VEHICLE|LAND|GENERIC — decides which item attributes apply',
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_categories_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE RESTRICT,
@@ -186,6 +187,32 @@ CREATE TABLE IF NOT EXISTS branches (
     opening_hours_status        ENUM('KNOWN', 'UNKNOWN', 'BY_APPOINTMENT') NOT NULL DEFAULT 'UNKNOWN' COMMENT 'C-09: never guess when unknown',
     opening_hours_json          JSON NULL COMMENT 'Structured weekly schedule when KNOWN (D-04)',
     services_products_json      JSON NULL COMMENT 'Structured branch offerings (D-44)',
+    -- ---- Broker listing commercial fields (classifieds model) ----
+    offer_type                  VARCHAR(10) NOT NULL DEFAULT 'SALE' COMMENT 'SALE | RENT | LEASE',
+    price_amount                DECIMAL(14,2) NULL COMMENT 'Asking price; required before publication',
+    price_currency              CHAR(3) NOT NULL DEFAULT 'ETB',
+    price_period                VARCHAR(10) NOT NULL DEFAULT 'ONE_TIME' COMMENT 'ONE_TIME|MONTH|YEAR|WEEK|NIGHT',
+    price_negotiable            TINYINT(1) NOT NULL DEFAULT 0,
+    available_from              DATE NULL,
+    expires_at                  DATETIME NULL COMMENT 'Lazy expiry: hidden from discovery once passed',
+    attributes_json             JSON NULL COMMENT 'Kind-specific extras beyond the typed columns',
+    bedrooms                    TINYINT UNSIGNED NULL,
+    bathrooms                   TINYINT UNSIGNED NULL,
+    size_sqm                    DECIMAL(10,2) NULL,
+    furnishing                  VARCHAR(20) NULL COMMENT 'UNFURNISHED|SEMI|FURNISHED',
+    vehicle_year                SMALLINT UNSIGNED NULL,
+    mileage_km                  INT UNSIGNED NULL,
+    transmission                VARCHAR(12) NULL COMMENT 'MANUAL|AUTOMATIC',
+    fuel_type                   VARCHAR(12) NULL COMMENT 'PETROL|DIESEL|HYBRID|ELECTRIC|OTHER',
+    item_condition              VARCHAR(12) NULL COMMENT 'NEW|USED|REFURBISHED',
+    availability_status         VARCHAR(12) NOT NULL DEFAULT 'AVAILABLE' COMMENT 'AVAILABLE|RESERVED|SOLD|RENTED|WITHDRAWN|EXPIRED',
+    reserved_at                 DATETIME NULL,
+    closed_at                   DATETIME NULL,
+    closed_by_staff_id          BIGINT UNSIGNED NULL,
+    close_reason_code           VARCHAR(40) NULL,
+    close_notes                 VARCHAR(500) NULL,
+    final_price_amount          DECIMAL(14,2) NULL COMMENT 'Actual agreed price at conclusion (never shown publicly)',
+    final_price_currency        CHAR(3) NULL,
     publication_status          ENUM('DRAFT', 'PENDING_QC', 'PUBLISHED', 'TEMPORARILY_CLOSED', 'PERMANENTLY_CLOSED', 'UNPUBLISHED') NOT NULL DEFAULT 'DRAFT',
     is_verified                 TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'C-12: Operational trust indicator (never sold)',
     last_verified_at            DATETIME NULL,
@@ -200,10 +227,38 @@ CREATE TABLE IF NOT EXISTS branches (
     CONSTRAINT fk_branch_business FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE RESTRICT,
     CONSTRAINT fk_branch_permission FOREIGN KEY (active_permission_id) REFERENCES business_permissions(id) ON DELETE RESTRICT,
     CONSTRAINT fk_branch_area FOREIGN KEY (area_id) REFERENCES areas(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_branch_closed_staff FOREIGN KEY (closed_by_staff_id) REFERENCES staff_users(id) ON DELETE RESTRICT,
     INDEX idx_branch_pub_area (publication_status, area_id),
+    INDEX idx_listing_browse (publication_status, availability_status, offer_type, price_amount),
+    INDEX idx_listing_offer_price (offer_type, price_amount),
+    INDEX idx_listing_expiry (publication_status, expires_at),
     INDEX idx_branch_pub_coords (publication_status, latitude, longitude),
     INDEX idx_branch_business (business_id, publication_status),
     FULLTEXT INDEX ft_branch_search (branch_name_en, branch_name_am, address_line_en, landmark_notes_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 6b. LISTING STATUS HISTORY (append-only broker record)
+-- Every creation, QC outcome, publication change, reservation, sale, rental,
+-- withdrawal and re-listing. A listing with history can never be deleted.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS listing_status_history (
+    id                       BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    branch_id                BIGINT UNSIGNED NOT NULL,
+    event_type               VARCHAR(30) NOT NULL COMMENT 'CREATED|QC_SUBMITTED|QC_PASSED|QC_RETURNED|QC_REJECTED|PUBLISHED|UNPUBLISHED|RESERVED|RESERVATION_LIFTED|SOLD|RENTED|WITHDRAWN|EXPIRED|RELISTED|DETAILS_CORRECTED',
+    from_publication_status  VARCHAR(30) NULL,
+    to_publication_status    VARCHAR(30) NULL,
+    from_availability_status VARCHAR(20) NULL,
+    to_availability_status   VARCHAR(20) NULL,
+    price_amount             DECIMAL(14,2) NULL,
+    price_currency           CHAR(3) NULL,
+    actor_type               VARCHAR(12) NOT NULL COMMENT 'STAFF|SYSTEM|CUSTOMER',
+    actor_id                 BIGINT UNSIGNED NULL,
+    reason_code              VARCHAR(40) NULL,
+    notes                    VARCHAR(500) NULL,
+    created_at               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_lsh_branch FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE RESTRICT,
+    INDEX idx_lsh_branch (branch_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------

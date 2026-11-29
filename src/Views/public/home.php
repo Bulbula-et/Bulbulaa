@@ -31,19 +31,19 @@ $sponsoredHome = $sponsoredHome ?? [];
       <!-- Left Editorial & Search Column -->
       <div class="b-hero-redesign__left">
         <div class="b-hero-redesign__eyebrow" data-gsap="hero-item">
-          <span>LOCAL PLACES. REAL PEOPLE.</span>
+          <span>PROPERTY. VEHICLES. LAND.</span>
           <span class="b-hero-redesign__bar"></span>
         </div>
 
         <h1 class="b-hero-redesign__headline" data-gsap="hero-item">
           Find your next<br>
-          favorite place in<br>
+          home, car or plot in<br>
           <span class="b-hero-redesign__accent">Bole Bulbula.</span>
         </h1>
 
         <p class="b-hero-redesign__sub" data-gsap="hero-item">
-          Discover trusted cafés, clinics, pharmacies, and<br class="b-hide-mobile">
-          everyday services near you.
+          Houses and apartments for rent or sale, cars, land and equipment —<br class="b-hide-mobile">
+          listed by verified brokers across Bole Bulbula.
         </p>
 
         <!-- Unified White Pill Search Bar Inside Hero (C-01, C-02, C-03) -->
@@ -112,14 +112,14 @@ $sponsoredHome = $sponsoredHome ?? [];
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               <path d="M9 12l2 2 4-4"/>
             </svg>
-            <span>120+ local places</span>
+            <span>Verified broker records</span>
           </span>
           <span class="b-hero-redesign__trust-dot">&bull;</span>
           <span class="b-hero-redesign__trust-item">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
             </svg>
-            <span>Open now</span>
+            <span>For sale &amp; for rent</span>
           </span>
           <span class="b-hero-redesign__trust-dot">&bull;</span>
           <span class="b-hero-redesign__trust-item">
@@ -128,7 +128,7 @@ $sponsoredHome = $sponsoredHome ?? [];
               <circle cx="9" cy="7" r="4"/>
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <span>Verified listings</span>
+            <span>Sold records retained</span>
           </span>
         </div>
       </div>
@@ -377,7 +377,7 @@ $sponsoredHome = $sponsoredHome ?? [];
 
     <div class="b-section__header" style="margin-bottom: var(--space-4);">
       <div>
-        <h2 style="font-size: clamp(1.25rem, 2.2vw, 1.75rem);">Featured Branches</h2>
+        <h2 style="font-size: clamp(1.25rem, 2.2vw, 1.75rem);">Latest listings</h2>
       </div>
       <a href="/search" style="font-size: var(--text-xs); font-weight: 600; color: var(--orange-500);">See All &rsaquo;</a>
     </div>
@@ -398,20 +398,20 @@ $sponsoredHome = $sponsoredHome ?? [];
   <div class="b-container">
     <div class="b-section__header" style="margin-bottom: var(--space-3);">
       <div>
-        <h2 style="font-size: clamp(1.25rem, 2.2vw, 1.75rem);">Top Branches Near You</h2>
+        <h2 style="font-size: clamp(1.25rem, 2.2vw, 1.75rem);">Browse by offer</h2>
       </div>
       <a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500" style="font-size: var(--text-xs); font-weight: 600; color: var(--orange-500);">See All &rsaquo;</a>
     </div>
 
     <!-- Horizontal Scrollable Category Filter Pills (Live Instant Filter + Fallback Href) -->
     <div class="b-filter-pills" role="tablist" aria-label="Quick category filter">
-      <a href="/search" class="b-filter-pill is-active" data-vendor-filter="all" role="tab" aria-selected="true">All Branches</a>
-      <a href="/c/clinics-medical-centers" class="b-filter-pill" data-vendor-filter="clinics-medical-centers" role="tab" aria-selected="false">Clinics</a>
-      <a href="/c/pharmacies" class="b-filter-pill" data-vendor-filter="pharmacies" role="tab" aria-selected="false">Pharmacies</a>
-      <a href="/c/cafes-coffee-roasters" class="b-filter-pill" data-vendor-filter="cafes-coffee-roasters" role="tab" aria-selected="false">Coffee &amp; Cafes</a>
-      <a href="/c/supermarkets" class="b-filter-pill" data-vendor-filter="supermarkets" role="tab" aria-selected="false">Supermarkets</a>
-      <a href="/c/dental-clinics" class="b-filter-pill" data-vendor-filter="dental-clinics" role="tab" aria-selected="false">Dental Care</a>
-      <a href="/c/auto-repair-garages" class="b-filter-pill" data-vendor-filter="auto-repair-garages" role="tab" aria-selected="false">Auto Garages</a>
+      <a href="/search" class="b-filter-pill is-active">All listings</a>
+      <a href="/search?offer_type=RENT" class="b-filter-pill">For rent</a>
+      <a href="/search?offer_type=SALE" class="b-filter-pill">For sale</a>
+      <a href="/search?category=property" class="b-filter-pill">Property</a>
+      <a href="/search?category=vehicles" class="b-filter-pill">Vehicles</a>
+      <a href="/search?category=land-plots" class="b-filter-pill">Land</a>
+      <a href="/search?category=commercial-space" class="b-filter-pill">Commercial</a>
     </div>
 
     <!-- Horizontal Media-Left Vendor Rows -->
@@ -437,8 +437,8 @@ $sponsoredHome = $sponsoredHome ?? [];
             <?php endif; ?>
             <div class="b-vendor-row__loc">
               &#9679; <?= View::e($b['area_name_en'] ?? 'Bole Bulbula') ?>
-              <?php if (!empty($b['open_now']['badge_label'])): ?>
-                &middot; <strong style="color: var(--status-open-text);"><?= View::e($b['open_now']['badge_label']) ?></strong>
+              <?php if (!empty($b['price_label'])): ?>
+                &middot; <strong style="color: var(--orange-700);"><?= View::e((string) $b['price_label']) ?></strong>
               <?php endif; ?>
             </div>
           </div>
@@ -460,7 +460,7 @@ $sponsoredHome = $sponsoredHome ?? [];
               <input type="hidden" name="branch_id" value="<?= (int) ($b['branch_id'] ?? $b['id'] ?? 0) ?>">
               <input type="hidden" name="business_id" value="<?= (int) ($b['business_id'] ?? 0) ?>">
               <input type="hidden" name="return_to" value="/">
-              <button type="submit" class="b-save-toggle<?= $vendorSaved ? ' is-saved' : '' ?>" data-save-toggle aria-pressed="<?= $vendorSaved ? 'true' : 'false' ?>" aria-label="<?= $vendorSaved ? 'Remove ' : 'Save ' ?><?= View::e($b['branch_name_en'] ?? 'this place') ?><?= $vendorSaved ? ' from saved places' : '' ?>" title="<?= $vendorSaved ? 'Remove from saved places' : 'Save place' ?>">
+              <button type="submit" class="b-save-toggle<?= $vendorSaved ? ' is-saved' : '' ?>" data-save-toggle aria-pressed="<?= $vendorSaved ? 'true' : 'false' ?>" aria-label="<?= $vendorSaved ? 'Remove ' : 'Save ' ?><?= View::e($b['branch_name_en'] ?? 'this listing') ?><?= $vendorSaved ? ' from saved listings' : '' ?>" title="<?= $vendorSaved ? 'Remove from saved listings' : 'Save listing' ?>">
                 <svg class="b-save-toggle__icon" viewBox="0 0 24 24" aria-hidden="true" data-lucide="bookmark"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                 <span class="b-save-toggle__burst" aria-hidden="true"></span>
               </button>

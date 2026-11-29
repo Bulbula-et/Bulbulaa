@@ -7,12 +7,12 @@ $currentPath = isset($request) ? $request->path() : '/';
 <!-- Single Frosted-Glass Apple-Style Header -->
 <header class="b-header">
   <div class="b-container b-header__inner">
-    <a href="/" class="b-logo-link" aria-label="Bulbula.et Home">
+    <a href="/" class="b-logo-link" aria-label="Bulbula.et home">
       <img src="<?= View::asset('img/logo-temp.svg') ?>" alt="Bulbula.et" class="b-logo-img">
     </a>
 
     <nav class="b-nav" aria-label="Primary Navigation">
-      <a href="/" class="b-nav__link <?= $currentPath === '/' ? 'is-active' : '' ?>" <?= $currentPath === '/' ? 'aria-current="page"' : '' ?>>Discover</a>
+      <a href="/" class="b-nav__link <?= $currentPath === '/' ? 'is-active' : '' ?>" <?= $currentPath === '/' ? 'aria-current="page"' : '' ?>>Listings</a>
       <a href="/categories" class="b-nav__link <?= (str_starts_with($currentPath, '/categories') || str_starts_with($currentPath, '/c/')) ? 'is-active' : '' ?>" <?= (str_starts_with($currentPath, '/categories') || str_starts_with($currentPath, '/c/')) ? 'aria-current="page"' : '' ?>>Categories</a>
       <a href="/areas" class="b-nav__link <?= (str_starts_with($currentPath, '/areas') || str_starts_with($currentPath, '/a/')) ? 'is-active' : '' ?>" <?= (str_starts_with($currentPath, '/areas') || str_starts_with($currentPath, '/a/')) ? 'aria-current="page"' : '' ?>>Areas</a>
       <a href="/nearby" class="b-nav__link <?= str_starts_with($currentPath, '/nearby') ? 'is-active' : '' ?>" <?= str_starts_with($currentPath, '/nearby') ? 'aria-current="page"' : '' ?>>Nearby</a>

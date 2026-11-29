@@ -51,6 +51,7 @@ CREATE TABLE categories (
     icon_key            TEXT NULL,
     display_order       INTEGER NOT NULL DEFAULT 0,
     is_active           INTEGER NOT NULL DEFAULT 1,
+    listing_profile     TEXT NOT NULL DEFAULT 'GENERIC',
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -148,6 +149,31 @@ CREATE TABLE branches (
     opening_hours_status        TEXT NOT NULL DEFAULT 'UNKNOWN',
     opening_hours_json          TEXT NULL,
     services_products_json      TEXT NULL,
+    offer_type                  TEXT NOT NULL DEFAULT 'SALE',
+    price_amount                REAL NULL,
+    price_currency              TEXT NOT NULL DEFAULT 'ETB',
+    price_period                TEXT NOT NULL DEFAULT 'ONE_TIME',
+    price_negotiable            INTEGER NOT NULL DEFAULT 0,
+    available_from              TEXT NULL,
+    expires_at                  TEXT NULL,
+    attributes_json             TEXT NULL,
+    bedrooms                    INTEGER NULL,
+    bathrooms                   INTEGER NULL,
+    size_sqm                    REAL NULL,
+    furnishing                  TEXT NULL,
+    vehicle_year                INTEGER NULL,
+    mileage_km                  INTEGER NULL,
+    transmission                TEXT NULL,
+    fuel_type                   TEXT NULL,
+    item_condition              TEXT NULL,
+    availability_status         TEXT NOT NULL DEFAULT 'AVAILABLE',
+    reserved_at                 TEXT NULL,
+    closed_at                   TEXT NULL,
+    closed_by_staff_id          INTEGER NULL,
+    close_reason_code           TEXT NULL,
+    close_notes                 TEXT NULL,
+    final_price_amount          REAL NULL,
+    final_price_currency        TEXT NULL,
     publication_status          TEXT NOT NULL DEFAULT 'DRAFT',
     is_verified                 INTEGER NOT NULL DEFAULT 0,
     last_verified_at            DATETIME NULL,
@@ -158,6 +184,23 @@ CREATE TABLE branches (
     created_by_staff_id         INTEGER NOT NULL,
     updated_at                  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at                  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE listing_status_history (
+    id                       INTEGER PRIMARY KEY AUTOINCREMENT,
+    branch_id                INTEGER NOT NULL REFERENCES branches(id) ON DELETE RESTRICT,
+    event_type               TEXT NOT NULL,
+    from_publication_status  TEXT NULL,
+    to_publication_status    TEXT NULL,
+    from_availability_status TEXT NULL,
+    to_availability_status   TEXT NULL,
+    price_amount             REAL NULL,
+    price_currency           TEXT NULL,
+    actor_type               TEXT NOT NULL,
+    actor_id                 INTEGER NULL,
+    reason_code              TEXT NULL,
+    notes                    TEXT NULL,
+    created_at               TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE verification_reviews (
@@ -371,36 +414,34 @@ $seedSql = preg_replace('/INSERT\s+INTO/i', 'INSERT OR REPLACE INTO', (string) $
 $seedSql = preg_replace('/^\s*ON\s+DUPLICATE\s+KEY\s+UPDATE\s+.*$/im', ';', $seedSql);
 $pdo->exec($seedSql);
 
-// Add initial operational analytics and audit log entries for rich Staff Console preview
+// Add initial operational analytics and audit log entries for the Staff Console preview
 $pdo->exec("
 INSERT INTO branch_daily_analytics (branch_id, metric_date, surface, profile_views, action_call_clicks, action_map_clicks, action_website_clicks, action_share_clicks) VALUES
-(1, '2026-10-14', 'WEB', 142, 38, 29, 14, 11),
-(1, '2026-10-14', 'TELEGRAM_MINI_APP', 86, 24, 19, 6, 18),
-(2, '2026-10-14', 'WEB', 118, 41, 33, 0, 9),
-(3, '2026-10-14', 'WEB', 195, 22, 54, 31, 27),
-(4, '2026-10-14', 'WEB', 164, 19, 47, 12, 14),
-(6, '2026-10-14', 'WEB', 73, 28, 16, 0, 5);
+(1, '2026-11-24', 'WEB', 142, 38, 29, 14, 11),
+(1, '2026-11-24', 'TELEGRAM_MINI_APP', 86, 24, 19, 6, 18),
+(2, '2026-11-24', 'WEB', 118, 41, 33, 0, 9),
+(4, '2026-11-24', 'WEB', 195, 22, 54, 31, 27),
+(5, '2026-11-24', 'WEB', 164, 19, 47, 12, 14),
+(7, '2026-11-24', 'WEB', 73, 28, 16, 0, 5);
 
 INSERT INTO sponsorship_daily_metrics (campaign_id, metric_date, surface, impressions_count, clicks_count) VALUES
-(1, '2026-10-14', 'WEB', 640, 48),
-(1, '2026-10-14', 'TELEGRAM_MINI_APP', 310, 29),
-(2, '2026-10-14', 'WEB', 420, 37),
-(3, '2026-10-14', 'WEB', 290, 24);
+(1, '2026-11-24', 'WEB', 640, 48),
+(1, '2026-11-24', 'TELEGRAM_MINI_APP', 310, 29);
 
 INSERT INTO search_query_logs (surface, query_normalized, area_id, category_id, results_count) VALUES
-('WEB', 'clinic', 1, 11, 1),
-('TELEGRAM_MINI_APP', 'buna', 1, 21, 1),
-('WEB', 'pharmacy mariam', 3, 12, 1),
-('WEB', '24 hour vet clinic', 1, NULL, 0),
-('TELEGRAM_MINI_APP', 'notary office bulbula', 1, NULL, 0);
+('WEB', 'apartment for rent', 1, 12, 2),
+('TELEGRAM_MINI_APP', 'car', 2, 21, 1),
+('WEB', 'villa bulbula', 2, 11, 1),
+('WEB', '3 bedroom condominium', 4, 12, 0),
+('TELEGRAM_MINI_APP', 'land 500 sqm', 4, 41, 1);
 
 INSERT INTO public_reports (target_type, branch_id, business_id, issue_category, details_text, workflow_status, reporter_contact_email) VALUES
-('BRANCH_LISTING', 7, 6, 'WRONG_HOURS', 'Tesfa Garage opens at 8:00 AM Monday through Saturday.', 'OPEN', 'visitor@example.com');
+('BRANCH_LISTING', 4, 2, 'WRONG_DETAILS', 'The Vitz listing shows 98,000 km but the odometer reads 104,000 km.', 'OPEN', 'visitor@example.com');
 
 INSERT INTO audit_logs (actor_type, actor_staff_id, action_code, entity_type, entity_id, after_state_json, reason_notes) VALUES
-('STAFF', 2, 'PERMISSION_GRANTED', 'business_permission', 1, '{\"business_id\":1,\"status\":\"GRANTED\",\"method\":\"SIGNED_FORM\"}', 'Recorded signed consent form from Dr. Solomon Mengistu'),
-('STAFF', 3, 'QC_VERIFICATION_PASSED', 'branch', 1, '{\"branch_id\":1,\"outcome\":\"PASSED\",\"is_verified\":1}', 'Second-reviewer QC passed for Birhan Medium Clinic Main Branch'),
-('STAFF', 1, 'CAMPAIGN_APPROVED', 'sponsorship_campaign', 1, '{\"campaign_code\":\"SPON-2026-001\",\"status\":\"ACTIVE\"}', 'Approved V1 Pilot Homepage Spotlight');
+('STAFF', 2, 'LISTING_AND_PERMISSION_CREATED', 'branch', 1, '{\"business_id\":1,\"permission_id\":1,\"status\":\"PENDING_QC\",\"offer_type\":\"RENT\",\"price_amount\":45000}', 'Apartment listing recorded with signed mandate'),
+('STAFF', 3, 'BRANCH_QC_PASSED_AND_PUBLISHED', 'branch', 1, '{\"branch_id\":1,\"outcome\":\"PASSED\",\"is_verified\":1}', 'Independent QC passed for the 3-bedroom apartment'),
+('STAFF', 2, 'LISTING_AVAILABILITY_SOLD', 'branch', 6, '{\"availability_status\":\"SOLD\",\"final_price\":1150000,\"final_currency\":\"ETB\"}', 'Sold to a walk-in buyer after two viewings.');
 ");
 
 echo "SQLite database initialized successfully at: {$dbPath}\n";

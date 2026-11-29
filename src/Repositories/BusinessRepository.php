@@ -48,6 +48,14 @@ final class BusinessRepository
         });
     }
 
+    /** Broker/agency options for the listing onboarding form. */
+    public function listForSelect(int $limit = 500): array
+    {
+        return Database::fetchAll(
+            'SELECT id, name_en FROM businesses ORDER BY name_en ASC LIMIT ' . max(1, min(1000, $limit))
+        );
+    }
+
     public function getSecondaryCategories(int $businessId): array
     {
         return Database::fetchAll(

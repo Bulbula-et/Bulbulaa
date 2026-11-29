@@ -11,7 +11,7 @@ final class QcReviewPolicy
         $outcome = strtoupper(trim($outcome));
         if (!in_array($outcome, ['PASSED','RETURNED_FOR_FIXES','REJECTED'], true)) return ['allowed'=>false,'error'=>'Select a supported QC outcome.','checklist'=>[]];
         $confirmed = [];
-        foreach (['permission_verified','coordinates_checked','category_checked'] as $check) $confirmed[$check] = !empty($checklist[$check]);
+        foreach (['permission_verified','coordinates_checked','category_checked','price_terms_checked'] as $check) $confirmed[$check] = !empty($checklist[$check]);
         if ($outcome === 'PASSED' && in_array(false, $confirmed, true)) return ['allowed'=>false,'error'=>'Every required QC check must be explicitly confirmed before publication.','checklist'=>$confirmed];
         $notes = trim($notes);
         if ($outcome !== 'PASSED' && mb_strlen($notes) < 10) return ['allowed'=>false,'error'=>'Returned or rejected reviews require a clear reason of at least 10 characters.','checklist'=>$confirmed];

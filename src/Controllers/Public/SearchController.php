@@ -29,6 +29,13 @@ final class SearchController
         $categorySlug = trim((string) $request->query('category', '')) ?: null;
         $areaSlug     = trim((string) $request->query('area', '')) ?: null;
         $verifiedOnly = (string) $request->query('verified', '') === '1';
+        $filters = [
+            'offer_type' => (string) $request->query('offer_type', ''),
+            'price_min'  => (string) $request->query('price_min', ''),
+            'price_max'  => (string) $request->query('price_max', ''),
+            'bedrooms'   => (string) $request->query('bedrooms', ''),
+            'sort'       => (string) $request->query('sort', 'organic'),
+        ];
 
         $payload = $this->discoveryService->search(
             $q,
@@ -36,10 +43,11 @@ final class SearchController
             $areaSlug,
             $verifiedOnly,
             $request->surface(),
-            $customerId
+            $customerId,
+            $filters
         );
 
-        $titleParts = ['Search Local Businesses'];
+        $titleParts = ['Search Listings'];
         if ($q !== '') {
             $titleParts[] = '"' . $q . '"';
         }
@@ -52,7 +60,7 @@ final class SearchController
 
         $html = View::render('public/search', [
             'pageTitle'        => implode(' — ', $titleParts) . ' | Bulbula.et',
-            'metaDescription'  => 'Search verified local business branches, categories, and neighborhood areas in Bole Bulbula, Addis Ababa.',
+            'metaDescription'  => 'Search houses, apartments, land, cars and equipment for sale or rent across Bole Bulbula, Addis Ababa.',
             'canonicalUrl'     => '/search',
             'request'          => $request,
             'customer'         => $customer,
@@ -60,6 +68,7 @@ final class SearchController
             'selectedCategory' => $payload['selected_category'],
             'selectedArea'     => $payload['selected_area'],
             'verifiedOnly'     => $payload['verified_only'],
+            'filters'          => $payload['filters'],
             'organicResults'   => $payload['organic_results'],
             'sponsoredResults' => $payload['sponsored_results'],
             'categories'       => $payload['categories'],

@@ -9,6 +9,7 @@ use Bulbula\Core\Response;
 use Bulbula\Core\Session;
 use Bulbula\Core\View;
 use Bulbula\Repositories\BranchRepository;
+use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\PermissionRepository;
 use Bulbula\Repositories\StaffRepository;
 use Bulbula\Services\ListingOpsService;
@@ -24,7 +25,8 @@ final class VerificationController
         private readonly BranchRepository $branchRepo = new BranchRepository(),
         private readonly PermissionRepository $permissionRepo = new PermissionRepository(),
         private readonly StaffRepository $staffRepo = new StaffRepository(),
-        private readonly ListingOpsService $listingOps = new ListingOpsService()
+        private readonly ListingOpsService $listingOps = new ListingOpsService(),
+        private readonly MediaRepository $mediaRepo = new MediaRepository()
     ) {}
 
     public function index(Request $request): Response
@@ -37,6 +39,7 @@ final class VerificationController
             $preparerId = $this->branchRepo->preparerStaffId((int)$br['branch_id']);
             $br['preparer'] = $preparerId ? $this->staffRepo->findByIdAnyStatus($preparerId) : null;
             $br['self_review_blocked'] = $preparerId === (int)($staff['id']??0) && $this->staffRepo->hasOtherActiveReviewer((int)($staff['id']??0));
+            $br['photo_count'] = count($this->mediaRepo->listActiveForBranch((int) $br['branch_id']));
         }
 
         $html = View::render('staff/verification', [
@@ -64,6 +67,7 @@ final class VerificationController
             'permission_verified'=>(string)$request->input('permission_verified','')==='1',
             'coordinates_checked'=>(string)$request->input('coordinates_checked','')==='1',
             'category_checked'=>(string)$request->input('category_checked','')==='1',
+            'price_terms_checked'=>(string)$request->input('price_terms_checked','')==='1',
         ];
 
         $result = $this->listingOps->performQcAndPublish(
