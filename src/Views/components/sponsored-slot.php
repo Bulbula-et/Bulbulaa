@@ -40,12 +40,6 @@ if (empty($items)) {
             <img src="<?= View::e($coverImg) ?>" alt="<?= View::e($sp['branch_name_en'] ?? $sp['business_name_en'] ?? '') ?>" loading="lazy">
             <div class="b-card__media-badges">
               <?= View::component('trust-badge', ['isVerified' => !empty($sp['is_verified'])]) ?>
-              <?php if (!empty($sp['open_now'])): ?>
-                <span class="b-status-pill b-status-pill--<?= View::e($sp['open_now']['css_modifier']) ?>">
-                  <span class="b-status-pill__dot"></span>
-                  <span><?= View::e($sp['open_now']['badge_label']) ?></span>
-                </span>
-              <?php endif; ?>
             </div>
           </a>
 

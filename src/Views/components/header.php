@@ -13,10 +13,9 @@ $currentPath = isset($request) ? $request->path() : '/';
     </a>
 
     <nav class="b-nav" aria-label="Primary Navigation">
-      <a href="/" class="b-nav__link <?= $currentPath === '/' ? 'is-active' : '' ?>" <?= $currentPath === '/' ? 'aria-current="page"' : '' ?>>Listings</a>
+      <a href="/search" class="b-nav__link <?= str_starts_with($currentPath, '/search') ? 'is-active' : '' ?>" <?= str_starts_with($currentPath, '/search') ? 'aria-current="page"' : '' ?>>Search listings</a>
       <a href="/categories" class="b-nav__link <?= (str_starts_with($currentPath, '/categories') || str_starts_with($currentPath, '/c/')) ? 'is-active' : '' ?>" <?= (str_starts_with($currentPath, '/categories') || str_starts_with($currentPath, '/c/')) ? 'aria-current="page"' : '' ?>>Categories</a>
       <a href="/areas" class="b-nav__link <?= (str_starts_with($currentPath, '/areas') || str_starts_with($currentPath, '/a/')) ? 'is-active' : '' ?>" <?= (str_starts_with($currentPath, '/areas') || str_starts_with($currentPath, '/a/')) ? 'aria-current="page"' : '' ?>>Areas</a>
-      <a href="/nearby" class="b-nav__link <?= str_starts_with($currentPath, '/nearby') ? 'is-active' : '' ?>" <?= str_starts_with($currentPath, '/nearby') ? 'aria-current="page"' : '' ?>>Nearby</a>
       <a href="/about" class="b-nav__link <?= (str_starts_with($currentPath, '/about') || str_starts_with($currentPath, '/policies')) ? 'is-active' : '' ?>" <?= (str_starts_with($currentPath, '/about') || str_starts_with($currentPath, '/policies')) ? 'aria-current="page"' : '' ?>>About</a>
     </nav>
 

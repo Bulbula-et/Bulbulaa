@@ -11,15 +11,12 @@ use Bulbula\Domain\ValueObjects\ListingPrice;
  * C-08..C-14 Branch Profile Details View — Cloned from Image 1 Middle-Left "Details" Screen
  */
 $b              = $branch ?? [];
-$openNow        = $b['open_now'] ?? ['state' => 'UNKNOWN', 'badge_label' => 'Hours Not Recorded', 'css_modifier' => 'unknown', 'reason' => ''];
-$weeklySchedule = $b['weekly_schedule'] ?? [];
 $reviews        = $reviews ?? [];
 $isSaved        = !empty($isSaved);
 $canonicalPath  = '/b/' . ($b['business_slug'] ?? '') . '/' . ($b['branch_slug'] ?? '');
 $actionEndpoint = $canonicalPath . '/act';
 $flashSuccess   = $flashSuccess ?? null;
 $flashError     = $flashError ?? null;
-$dayNames       = [0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'];
 $coverImg       = View::branchImage($b);
 $price          = ListingPrice::fromRow($b);
 $offer          = OfferType::tryFrom((string) ($b['offer_type'] ?? '')) ?? OfferType::SALE;
@@ -145,9 +142,6 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
               <span class="b-status-pill__dot"></span>
               <span><?= View::e($availability->label()) ?></span>
             </span>
-            <?php if (($b['opening_hours_status'] ?? '') === 'BY_APPOINTMENT' && !$isClosed): ?>
-              <span class="b-badge">Viewing by appointment</span>
-            <?php endif; ?>
 
             <?php if ((int) ($b['published_review_count'] ?? 0) > 0): ?>
               <span class="b-rating b-tabular" style="font-size: var(--text-sm);">
@@ -302,47 +296,13 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
               </a>
             <?php endif; ?>
             <?php if (!empty($b['latitude']) && !empty($b['longitude'])): ?>
-              <a href="/nearby?lat=<?= View::e((string) $b['latitude']) ?>&amp;lng=<?= View::e((string) $b['longitude']) ?>&amp;radius=1500"
+              <a href="/search?area=<?= View::e((string) ($b['area_slug'] ?? '')) ?>"
                  style="font-size: var(--text-xs); font-weight: 700; color: var(--orange-500);">
-                See Nearby Within 1.5 km &rarr;
+                More listings in <?= View::e($b['area_name_en'] ?? 'Bole Bulbula') ?> &rarr;
               </a>
             <?php endif; ?>
           </div>
         </div>
-
-        <?php if (($b['listing_profile'] ?? 'GENERIC') === 'GENERIC' && !$isClosed): ?>
-        <div class="b-card" style="padding: var(--space-5);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2);">
-            <h2 style="font-size: var(--text-lg);">Opening Hours</h2>
-            <span style="font-size: var(--text-xs); color: var(--neutral-500);">Addis Ababa (EAT)</span>
-          </div>
-
-          <p style="font-size: var(--text-xs); color: var(--neutral-600); margin-bottom: var(--space-3);">
-            <?= View::e($openNow['detail_label'] ?? ($openNow['reason'] ?? '')) ?>
-          </p>
-
-          <?php $weeklyHours = $b['weekly_hours'] ?? []; ?>
-          <?php if (empty($weeklyHours)): ?>
-            <p style="font-size: var(--text-sm);">Hours have not yet been verified for this branch.</p>
-          <?php else: ?>
-            <table class="b-hours-table">
-              <tbody>
-                <?php
-                  $eatNow   = new DateTimeImmutable('now', new DateTimeZone('Africa/Addis_Ababa'));
-                  $todayKey = strtolower($eatNow->format('D'));
-                ?>
-                <?php foreach ($weeklyHours as $dayKey => $row): ?>
-                  <?php $isToday = ($dayKey === $todayKey); ?>
-                  <tr class="<?= $isToday ? 'is-today' : '' ?>">
-                    <td><?= View::e($row['day'] ?? '') ?><?= $isToday ? ' (Today)' : '' ?></td>
-                    <td style="text-align: right;" class="b-tabular"><?= View::e($row['hours'] ?? 'Not recorded') ?></td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          <?php endif; ?>
-        </div>
-        <?php endif; ?>
 
         <!-- Reviews (C-13) -->
         <div class="b-card" style="padding: var(--space-5);">

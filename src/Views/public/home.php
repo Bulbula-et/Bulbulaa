@@ -90,8 +90,8 @@ $sponsoredHome = $sponsoredHome ?? [];
 
         <!-- Two Pill Action Buttons: "Explore nearby ->" & "Browse categories ->" -->
         <div class="b-hero-redesign__actions" data-gsap="hero-item">
-          <a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500" class="b-hero-cta b-hero-cta--orange">
-            <span>Explore nearby</span>
+          <a href="/search" class="b-hero-cta b-hero-cta--orange">
+            <span>Browse all listings</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 12h14M13 6l6 6-6 6"/>
             </svg>
@@ -105,7 +105,7 @@ $sponsoredHome = $sponsoredHome ?? [];
           </a>
         </div>
 
-        <!-- Bottom Trust Micro-Row: 120+ local places • Open now • Verified listings -->
+        <!-- Bottom Trust Micro-Row: verified brokers • for sale & for rent • sold records kept -->
         <div class="b-hero-redesign__trust" data-gsap="hero-item">
           <span class="b-hero-redesign__trust-item">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -224,10 +224,10 @@ $sponsoredHome = $sponsoredHome ?? [];
       <div>
         <div class="b-section__eyebrow">Verified Broker Listings</div>
         <h2 style="font-size: clamp(1.45rem, 2.6vw, 2.15rem); line-height: 1.18;">
-          Why Residents Choose Bulbula Brokers for Everyday Local Discovery
+          Why Buyers, Sellers and Brokers Choose Bulbula Brokers
         </h2>
         <p style="margin-top: var(--space-3); font-size: var(--text-sm); color: var(--neutral-600);">
-          From 93 Mazoria to Mariam Mazoria, our Addis Ababa operations team verifies every branch location, phone number, and opening schedule so you never waste a trip.
+          From 93 Mazoria to Mariam Mazoria, our Addis Ababa operations team verifies every listing before it goes live — the property or vehicle, the asking price, the exact location and a working broker contact — so you never waste a trip.
         </p>
 
         <div class="b-why-stats">
@@ -397,7 +397,7 @@ $sponsoredHome = $sponsoredHome ?? [];
       <div>
         <h2 style="font-size: clamp(1.25rem, 2.2vw, 1.75rem);">Browse by offer</h2>
       </div>
-      <a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500" style="font-size: var(--text-xs); font-weight: 600; color: var(--orange-500);">See All &rsaquo;</a>
+      <a href="/search" style="font-size: var(--text-xs); font-weight: 600; color: var(--orange-500);">See All &rsaquo;</a>
     </div>
 
     <!-- Horizontal Scrollable Category Filter Pills (Live Instant Filter + Fallback Href) -->
