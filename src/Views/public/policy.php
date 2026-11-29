@@ -128,7 +128,7 @@ $policyTabs = [
         <div>
           <h2 style="margin-bottom: var(--space-2);">2. Operational Verification Standard</h2>
           <p>
-            A branch receives the <strong>Verified</strong> badge only after our staff confirms its operating location, working phone contact, category classification, and structured opening hours.
+            A listing receives the <strong>Verified</strong> badge only after our staff confirms the property or vehicle, the asking price, the exact location, and a working broker contact.
           </p>
         </div>
         <div>

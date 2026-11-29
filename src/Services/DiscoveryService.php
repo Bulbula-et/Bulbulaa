@@ -10,7 +10,6 @@ use Bulbula\Domain\Enums\OfferType;
 use Bulbula\Domain\Policies\ListingClosurePolicy;
 use Bulbula\Domain\ValueObjects\Coordinates;
 use Bulbula\Domain\ValueObjects\ListingPrice;
-use Bulbula\Domain\ValueObjects\OpeningHours;
 use Bulbula\Repositories\AnalyticsRepository;
 use Bulbula\Repositories\AreaRepository;
 use Bulbula\Repositories\BranchRepository;
@@ -22,7 +21,7 @@ use Bulbula\Repositories\TaxonomyRepository;
 
 /**
  * Public Discovery Service (C-01 to C-18, C-37, C-38).
- * Orchestrates repositories,OpeningHours evaluation, Coordinates handoff,
+ * Orchestrates repositories, Coordinates handoff,
  * Sponsored slot separation, and first-party server-side analytics.
  */
 final class DiscoveryService
@@ -254,7 +253,7 @@ final class DiscoveryService
     }
 
     /**
-     * Enriches branch records with OpeningHours live state (C-09), Google Maps URLs (C-10),
+     * Enriches branch records with Google Maps URLs (C-10),
      * decoded services list (D-44), and Customer saved state (C-14).
      */
     public function enrichBranches(array $rows, ?int $customerId = null): array
@@ -264,10 +263,6 @@ final class DiscoveryService
 
     public function enrichSingleBranch(array $row, ?int $customerId = null): array
     {
-        $hoursVo = OpeningHours::fromBranchRow($row);
-        $row['open_now']       = $hoursVo->evaluateNow();
-        $row['weekly_hours']   = $hoursVo->formattedWeeklyTable();
-
         if (!empty($row['latitude']) && !empty($row['longitude'])) {
             $coords = new Coordinates((float) $row['latitude'], (float) $row['longitude']);
             $row['directions_url'] = $coords->googleMapsDirectionsUrl();

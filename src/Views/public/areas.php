@@ -33,12 +33,10 @@ $categories = $categories ?? [];
           <div class="b-card__body">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <span class="b-card__category">Bole Bulbula Corridor</span>
-              <?php if (!empty($area['center_lat']) && !empty($area['center_lng'])): ?>
-                <a href="/nearby?lat=<?= View::e((string) $area['center_lat']) ?>&amp;lng=<?= View::e((string) $area['center_lng']) ?>&amp;radius=2000"
-                   style="font-size: var(--text-xs); font-weight: 700; color: var(--orange-500);">
-                  Nearby &rarr;
-                </a>
-              <?php endif; ?>
+              <a href="/search?area=<?= View::e((string) ($area['slug'] ?? '')) ?>"
+                 style="font-size: var(--text-xs); font-weight: 700; color: var(--orange-500);">
+                Browse &rarr;
+              </a>
             </div>
 
             <h2 class="b-card__title" style="font-size: var(--text-lg);">

@@ -27,7 +27,7 @@ use Bulbula\Core\View;
           <li><a href="/search">Search listings</a></li>
           <li><a href="/categories">Categories</a></li>
           <li><a href="/areas">Areas</a></li>
-          <li><a href="/nearby">Nearby listings</a></li>
+          <li><a href="/search?offer_type=SALE">For sale</a></li>
         </ul>
       </div>
 
@@ -48,7 +48,7 @@ use Bulbula\Core\View;
         <ul>
           <li><a href="/auth/login">Customer Sign In</a></li>
           <li><a href="/account/saved">Saved listings</a></li>
-          <li><a href="/nearby?lat=8.9538&amp;lng=38.7892&amp;radius=3500">Nearby map</a></li>
+          <li><a href="/search?sort=newest">Newest listings</a></li>
           <li><a href="/staff" style="color: var(--orange-300); font-weight: 500;">Staff Console &rarr;</a></li>
         </ul>
       </div>
@@ -56,7 +56,7 @@ use Bulbula\Core\View;
 
     <div class="b-footer__bottom">
       <div>&copy; <?= date('Y') ?> Bulbula Brokers &middot; Bole Bulbula, Addis Ababa, Ethiopia</div>
-      <div>Verified Local Discovery &middot; Organic Ranking Integrity</div>
+      <div>Verified listings &middot; Organic ranking integrity</div>
     </div>
   </div>
 </footer>

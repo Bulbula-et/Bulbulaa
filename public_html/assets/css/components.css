@@ -397,20 +397,31 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(22, 16, 12, 0.78) 0%,
-    rgba(22, 16, 12, 0.86) 100%
+    rgba(8, 26, 12, 0.72) 0%,
+    rgba(8, 26, 12, 0.86) 100%
   );
   z-index: 1;
 }
 
 @media (min-width: 900px) {
+  /* Text-column scrim: deep at the copy, feathering out before the photo's right edge */
   .b-wander-hero__overlay {
-    background: linear-gradient(
-      90deg,
-      rgba(22, 16, 12, 0.35) 0%,
-      rgba(22, 16, 12, 0.12) 48%,
-      rgba(22, 16, 12, 0) 65%
-    );
+    background:
+      linear-gradient(
+        90deg,
+        rgba(12, 24, 16, 0.75) 0%,
+        rgba(12, 24, 16, 0.62) 26%,
+        rgba(12, 24, 16, 0.38) 44%,
+        rgba(12, 24, 16, 0.08) 62%,
+        rgba(12, 24, 16, 0) 74%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(12, 24, 16, 0.18) 0%,
+        rgba(12, 24, 16, 0) 14%,
+        rgba(12, 24, 16, 0) 82%,
+        rgba(12, 24, 16, 0.26) 100%
+      );
   }
 }
 
@@ -448,6 +459,7 @@
 
 .b-hero-redesign__headline {
   color: #FFFFFF;
+  text-shadow: 0 2px 26px rgba(7, 24, 11, 0.5);
   font-size: clamp(2.15rem, 4.3vw, 4.1rem);
   font-weight: var(--weight-extrabold);
   line-height: 1.06;
@@ -456,11 +468,13 @@
 }
 
 .b-hero-redesign__accent {
-  color: #4FA531;
+  color: #9CCB84;
+  text-shadow: 0 2px 18px rgba(7, 24, 11, 0.55);
 }
 
 .b-hero-redesign__sub {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 12px rgba(7, 24, 11, 0.45);
   font-size: clamp(0.92rem, 1.3vw, 1.12rem);
   line-height: 1.5;
   margin: 0 0 1.6rem 0;

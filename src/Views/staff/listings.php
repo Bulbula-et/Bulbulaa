@@ -406,13 +406,6 @@ $returnTo = '/staff/listings?' . http_build_query(array_filter($filters, static 
                 <label><span>Summary</span><input type="text" name="brand_summary_en" value="<?= View::e((string) ($br['brand_summary_en'] ?? '')) ?>" class="b-input" maxlength="500"></label>
                 <label><span>Address</span><input type="text" name="address_line_en" value="<?= View::e((string) ($br['address_line_en'] ?? '')) ?>" class="b-input" maxlength="300" required></label>
                 <label><span>Phone</span><input type="text" name="phone_primary" value="<?= View::e((string) ($br['phone_primary'] ?? '')) ?>" class="b-input" maxlength="40"></label>
-                <label><span>Viewing arrangement</span>
-                  <select name="opening_hours_status" class="b-select">
-                    <?php foreach (['BY_APPOINTMENT', 'KNOWN', 'UNKNOWN'] as $hours): ?>
-                      <option value="<?= $hours ?>" <?= ($br['opening_hours_status'] ?? '') === $hours ? 'selected' : '' ?>><?= View::e(str_replace('_', ' ', $hours)) ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                </label>
                 <p>Correcting a live listing removes it from discovery until QC passes again.</p>
                 <button type="submit" class="b-btn b-btn--outline b-btn--sm">Save correction</button>
               </form>
