@@ -25,6 +25,14 @@ $lifecycleTransitions = [
     'PENDING_QC'         => ['DRAFT' => 'Return to draft', 'UNPUBLISHED' => 'Unpublish'],
 ];
 $returnTo = '/staff/listings?' . http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== null));
+
+/* A rejected "Record a listing" submission is handed back intact. */
+$oldListing   = isset($oldListing) && is_array($oldListing) ? $oldListing : [];
+$listingError = isset($listingError) ? (string) $listingError : '';
+$ov = static fn(string $key, string $default = ''): string => View::e((string) ($oldListing[$key] ?? $default));
+$sel = static fn(string $key, string $value): string => (string) ($oldListing[$key] ?? '') === $value ? ' selected' : '';
+$on = static fn(string $key): string => !empty($oldListing[$key]) ? ' checked' : '';
+$formOpen = $oldListing !== [] || $listingError !== '';
 $hasFilters = array_filter(
     $filters,
     static fn($v, $k): bool => $v !== '' && $v !== null && !($k === 'availability' && $v === 'ACTIVE'),
@@ -46,20 +54,27 @@ $hasFilters = array_filter(
 </section>
 
 <!-- Record a listing --------------------------------------------------------- -->
-<details class="b-lst-onboard" id="record-listing">
+<details class="b-lst-onboard" id="record-listing"<?= $formOpen ? ' open' : '' ?>>
   <summary class="b-lst-onboard__bar">
     <span class="b-lst-onboard__mark" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </span>
     <span class="b-lst-onboard__text">
       <strong>Record a listing</strong>
-      <span>Item family comes from the category. Price, offer type and the item's facts are captured here; publication still needs authority evidence and QC.</span>
+      <span><?= $listingError !== '' ? 'Your draft is still here — fix the highlighted field and save again.' : "Item family comes from the category. Price, offer type and the item's facts are captured here; publication still needs authority evidence and QC." ?></span>
     </span>
     <span class="b-lst-onboard__pill">Authority required</span>
   </summary>
 
-  <form action="/staff/listings/create" method="POST" class="b-lst-form">
+  <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-dirty-warning="Discard this listing? Your details have not been saved.">
     <?= Csrf::field() ?>
+
+    <?php if ($listingError !== ''): ?>
+      <div class="b-lst-form__error" role="alert">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.2v.1"/></svg>
+        <span><?= View::e($listingError) ?></span>
+      </div>
+    <?php endif; ?>
 
     <fieldset class="b-lst-group">
       <legend>Broker &amp; listing</legend>
@@ -69,25 +84,25 @@ $hasFilters = array_filter(
           <select id="lst-broker" name="broker_id" class="b-select">
             <option value="">— New broker (fill the fields below) —</option>
             <?php foreach ($brokers as $broker): ?>
-              <option value="<?= (int) $broker['id'] ?>"><?= View::e((string) $broker['name_en']) ?></option>
+              <option value="<?= (int) $broker['id'] ?>"<?= $sel('broker_id', (string) (int) $broker['id']) ?>><?= View::e((string) $broker['name_en']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-biz">New broker name (EN)</label>
-          <input id="lst-biz" type="text" name="business_name_en" class="b-input" maxlength="180" placeholder="e.g. Sheger Auto Gallery">
+          <input id="lst-biz" type="text" name="business_name_en" class="b-input" maxlength="180" placeholder="e.g. Sheger Auto Gallery" value="<?= $ov('business_name_en') ?>">
         </div>
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-title">Listing title (EN)</label>
-          <input id="lst-title" type="text" name="branch_name_en" class="b-input" maxlength="180" required placeholder="e.g. 2-bedroom apartment, Bole Bulbula">
+          <input id="lst-title" type="text" name="branch_name_en" class="b-input" maxlength="180" required placeholder="e.g. 2-bedroom apartment, Bole Bulbula" value="<?= $ov('branch_name_en') ?>">
         </div>
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-cat">Category (defines the item family)</label>
           <select id="lst-cat" name="primary_category_id" class="b-select" required>
             <?php foreach ($categories as $cat): ?>
-              <option value="<?= (int) $cat['id'] ?>"><?= View::e($cat['name_en']) ?> (<?= View::e((string) ($cat['listing_profile'] ?? 'GENERIC')) ?>)</option>
+              <option value="<?= (int) $cat['id'] ?>"<?= $sel('primary_category_id', (string) (int) $cat['id']) ?>><?= View::e($cat['name_en']) ?> (<?= View::e((string) ($cat['listing_profile'] ?? 'GENERIC')) ?>)</option>
               <?php foreach ($cat['subcategories'] ?? [] as $sub): ?>
-                <option value="<?= (int) $sub['id'] ?>">&nbsp;&nbsp;— <?= View::e($sub['name_en']) ?></option>
+                <option value="<?= (int) $sub['id'] ?>"<?= $sel('primary_category_id', (string) (int) $sub['id']) ?>>&nbsp;&nbsp;— <?= View::e($sub['name_en']) ?></option>
               <?php endforeach; ?>
             <?php endforeach; ?>
           </select>
@@ -96,13 +111,13 @@ $hasFilters = array_filter(
           <label class="b-label" for="lst-area">Area</label>
           <select id="lst-area" name="area_id" class="b-select" required>
             <?php foreach ($areas as $a): ?>
-              <option value="<?= (int) $a['id'] ?>"><?= View::e($a['name_en']) ?> (<?= View::e((string) ($a['sub_city_en'] ?? '')) ?>)</option>
+              <option value="<?= (int) $a['id'] ?>"<?= $sel('area_id', (string) (int) $a['id']) ?>><?= View::e($a['name_en']) ?> (<?= View::e((string) ($a['sub_city_en'] ?? '')) ?>)</option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-sum">Short summary</label>
-          <input id="lst-sum" type="text" name="brand_summary_en" class="b-input" maxlength="500" placeholder="One line shown on cards">
+          <input id="lst-sum" type="text" name="brand_summary_en" class="b-input" maxlength="500" placeholder="One line shown on cards" value="<?= $ov('brand_summary_en') ?>">
         </div>
       </div>
     </fieldset>
@@ -114,99 +129,99 @@ $hasFilters = array_filter(
           <label class="b-label" for="lst-offer">Offer type</label>
           <select id="lst-offer" name="offer_type" class="b-select" required>
             <?php foreach (OfferType::all() as $offer): ?>
-              <option value="<?= View::e($offer->value) ?>"><?= View::e($offer->label()) ?></option>
+              <option value="<?= View::e($offer->value) ?>"<?= $sel('offer_type', $offer->value) ?>><?= View::e($offer->label()) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-price">Asking price</label>
-          <input id="lst-price" type="number" step="0.01" min="0.01" name="price_amount" class="b-input" required placeholder="e.g. 45000">
+          <input id="lst-price" type="number" step="0.01" min="0.01" name="price_amount" class="b-input" required placeholder="e.g. 45000" value="<?= $ov('price_amount') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-currency">Currency</label>
-          <input id="lst-currency" type="text" name="price_currency" class="b-input" value="ETB" maxlength="3" required>
+          <input id="lst-currency" type="text" name="price_currency" class="b-input" value="<?= $ov('price_currency', 'ETB') ?>" maxlength="3" required>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-period">Price period</label>
           <select id="lst-period" name="price_period" class="b-select" required>
             <?php foreach (PricePeriod::cases() as $period): ?>
-              <option value="<?= View::e($period->value) ?>"><?= View::e($period->label()) ?></option>
+              <option value="<?= View::e($period->value) ?>"<?= $sel('price_period', $period->value) ?>><?= View::e($period->label()) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-available">Available from</label>
-          <input id="lst-available" type="date" name="available_from" class="b-input">
+          <input id="lst-available" type="date" name="available_from" class="b-input" value="<?= $ov('available_from') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-expires">Advertising expiry (optional)</label>
-          <input id="lst-expires" type="date" name="expires_at" class="b-input">
+          <input id="lst-expires" type="date" name="expires_at" class="b-input" value="<?= $ov('expires_at') ?>">
         </div>
         <label class="b-lst-check" for="lst-negotiable">
-          <input id="lst-negotiable" type="checkbox" name="price_negotiable" value="1">
+          <input id="lst-negotiable" type="checkbox" name="price_negotiable" value="1"<?= $on('price_negotiable') ?>>
           <span>Price can be negotiated</span>
         </label>
       </div>
     </fieldset>
 
-    <details class="b-lst-group b-lst-group--fold">
+    <details class="b-lst-group b-lst-group--fold"<?= $formOpen ? ' open' : '' ?>>
       <summary>Item specifics <span>property and vehicle facts — only the ones that apply</span></summary>
       <div class="b-lst-grid">
         <div class="b-lst-field">
           <label class="b-label" for="lst-beds">Bedrooms</label>
-          <input id="lst-beds" type="number" min="0" max="50" name="bedrooms" class="b-input">
+          <input id="lst-beds" type="number" min="0" max="50" name="bedrooms" class="b-input" value="<?= $ov('bedrooms') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-baths">Bathrooms</label>
-          <input id="lst-baths" type="number" min="0" max="50" name="bathrooms" class="b-input">
+          <input id="lst-baths" type="number" min="0" max="50" name="bathrooms" class="b-input" value="<?= $ov('bathrooms') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-size">Size in m²</label>
-          <input id="lst-size" type="number" step="0.01" min="0" name="size_sqm" class="b-input">
+          <input id="lst-size" type="number" step="0.01" min="0" name="size_sqm" class="b-input" value="<?= $ov('size_sqm') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-furnishing">Furnishing</label>
           <select id="lst-furnishing" name="furnishing" class="b-select">
             <option value="">—</option>
-            <option value="UNFURNISHED">Unfurnished</option>
-            <option value="SEMI">Semi-furnished</option>
-            <option value="FURNISHED">Furnished</option>
+            <option value="UNFURNISHED"<?= $sel('furnishing', 'UNFURNISHED') ?>>Unfurnished</option>
+            <option value="SEMI"<?= $sel('furnishing', 'SEMI') ?>>Semi-furnished</option>
+            <option value="FURNISHED"<?= $sel('furnishing', 'FURNISHED') ?>>Furnished</option>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-cond">Condition</label>
           <select id="lst-cond" name="item_condition" class="b-select">
             <option value="">—</option>
-            <option value="NEW">New</option>
-            <option value="USED">Used</option>
-            <option value="REFURBISHED">Refurbished</option>
+            <option value="NEW"<?= $sel('item_condition', 'NEW') ?>>New</option>
+            <option value="USED"<?= $sel('item_condition', 'USED') ?>>Used</option>
+            <option value="REFURBISHED"<?= $sel('item_condition', 'REFURBISHED') ?>>Refurbished</option>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-year">Vehicle model year</label>
-          <input id="lst-year" type="number" min="1950" max="2030" name="vehicle_year" class="b-input">
+          <input id="lst-year" type="number" min="1950" max="2030" name="vehicle_year" class="b-input" value="<?= $ov('vehicle_year') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-mileage">Mileage (km)</label>
-          <input id="lst-mileage" type="number" min="0" name="mileage_km" class="b-input">
+          <input id="lst-mileage" type="number" min="0" name="mileage_km" class="b-input" value="<?= $ov('mileage_km') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-trans">Transmission</label>
           <select id="lst-trans" name="transmission" class="b-select">
             <option value="">—</option>
-            <option value="MANUAL">Manual</option>
-            <option value="AUTOMATIC">Automatic</option>
+            <option value="MANUAL"<?= $sel('transmission', 'MANUAL') ?>>Manual</option>
+            <option value="AUTOMATIC"<?= $sel('transmission', 'AUTOMATIC') ?>>Automatic</option>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-fuel">Fuel</label>
           <select id="lst-fuel" name="fuel_type" class="b-select">
             <option value="">—</option>
-            <option value="PETROL">Petrol</option>
-            <option value="DIESEL">Diesel</option>
-            <option value="HYBRID">Hybrid</option>
-            <option value="ELECTRIC">Electric</option>
-            <option value="OTHER">Other</option>
+            <option value="PETROL"<?= $sel('fuel_type', 'PETROL') ?>>Petrol</option>
+            <option value="DIESEL"<?= $sel('fuel_type', 'DIESEL') ?>>Diesel</option>
+            <option value="HYBRID"<?= $sel('fuel_type', 'HYBRID') ?>>Hybrid</option>
+            <option value="ELECTRIC"<?= $sel('fuel_type', 'ELECTRIC') ?>>Electric</option>
+            <option value="OTHER"<?= $sel('fuel_type', 'OTHER') ?>>Other</option>
           </select>
         </div>
       </div>
@@ -217,57 +232,57 @@ $hasFilters = array_filter(
       <div class="b-lst-grid">
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-addr">Location address / landmark</label>
-          <input id="lst-addr" type="text" name="address_line_en" class="b-input" maxlength="300" placeholder="93 Mazoria, next to..." required>
+          <input id="lst-addr" type="text" name="address_line_en" class="b-input" maxlength="300" placeholder="93 Mazoria, next to..." required value="<?= $ov('address_line_en') ?>">
         </div>
         <div class="b-lst-field b-lst-field--wide">
           <label class="b-label" for="lst-landmark">Wayfinding note</label>
-          <input id="lst-landmark" type="text" name="landmark_notes_en" class="b-input" maxlength="300">
+          <input id="lst-landmark" type="text" name="landmark_notes_en" class="b-input" maxlength="300" value="<?= $ov('landmark_notes_en') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-phone">Contact phone</label>
-          <input id="lst-phone" type="tel" name="phone_primary" class="b-input" maxlength="40" placeholder="+251 911 ...">
+          <input id="lst-phone" type="tel" name="phone_primary" class="b-input" maxlength="40" placeholder="+251 911 ..." value="<?= $ov('phone_primary') ?>">
         </div>
       </div>
     </fieldset>
 
-    <details class="b-lst-group b-lst-group--fold">
+    <details class="b-lst-group b-lst-group--fold"<?= $formOpen ? ' open' : '' ?>>
       <summary>Authority <span>who authorised the listing, and the evidence behind it</span></summary>
       <div class="b-lst-grid">
         <div class="b-lst-field">
           <label class="b-label" for="lst-rep">Authorising representative</label>
-          <input id="lst-rep" type="text" name="rep_full_name" class="b-input" maxlength="160" placeholder="Owner / broker name">
+          <input id="lst-rep" type="text" name="rep_full_name" class="b-input" maxlength="160" placeholder="Owner / broker name" value="<?= $ov('rep_full_name') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-rep-role">Representative role</label>
-          <input id="lst-rep-role" type="text" name="rep_role_title" class="b-input" maxlength="120" placeholder="Owner, Managing Broker">
+          <input id="lst-rep-role" type="text" name="rep_role_title" class="b-input" maxlength="120" placeholder="Owner, Managing Broker" value="<?= $ov('rep_role_title') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-rep-phone">Representative phone</label>
-          <input id="lst-rep-phone" type="tel" name="rep_phone" class="b-input" maxlength="40">
+          <input id="lst-rep-phone" type="tel" name="rep_phone" class="b-input" maxlength="40" value="<?= $ov('rep_phone') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-rep-email">Representative email</label>
-          <input id="lst-rep-email" type="email" name="rep_email" class="b-input" maxlength="190">
+          <input id="lst-rep-email" type="email" name="rep_email" class="b-input" maxlength="190" value="<?= $ov('rep_email') ?>">
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-method">Authority method</label>
           <select id="lst-method" name="permission_method" class="b-select">
             <option value="">— Not applicable (broker already verified) —</option>
-            <option value="SIGNED_FORM">Signed mandate / title document</option>
-            <option value="RECORDED_VISIT">Recorded site visit</option>
-            <option value="VERIFIED_PHONE">Verified phone confirmation</option>
-            <option value="VERIFIED_EMAIL">Verified email confirmation</option>
+            <option value="SIGNED_FORM"<?= $sel('permission_method', 'SIGNED_FORM') ?>>Signed mandate / title document</option>
+            <option value="RECORDED_VISIT"<?= $sel('permission_method', 'RECORDED_VISIT') ?>>Recorded site visit</option>
+            <option value="VERIFIED_PHONE"<?= $sel('permission_method', 'VERIFIED_PHONE') ?>>Verified phone confirmation</option>
+            <option value="VERIFIED_EMAIL"<?= $sel('permission_method', 'VERIFIED_EMAIL') ?>>Verified email confirmation</option>
           </select>
         </div>
         <div class="b-lst-field">
           <label class="b-label" for="lst-evidence">Evidence reference</label>
-          <input id="lst-evidence" type="text" name="permission_evidence_reference" class="b-input" maxlength="180" placeholder="Mandate or title reference">
+          <input id="lst-evidence" type="text" name="permission_evidence_reference" class="b-input" maxlength="180" placeholder="Mandate or title reference" value="<?= $ov('permission_evidence_reference') ?>">
         </div>
       </div>
     </details>
 
     <div class="b-lst-form__actions">
-      <button type="submit" class="b-btn b-btn--primary b-btn--sm">Record listing &amp; queue for QC</button>
+      <button type="submit" class="b-btn b-btn--primary b-btn--sm" data-submit-label="Record listing &amp; queue for QC">Record listing &amp; queue for QC</button>
       <span class="b-lst-form__hint">Saved as a draft listing — nothing is published until authority evidence and QC pass.</span>
     </div>
   </form>
