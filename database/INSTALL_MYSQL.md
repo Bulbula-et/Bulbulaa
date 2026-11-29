@@ -146,3 +146,46 @@ app would fail on the first query. The base schema has to be correct first.
 Every literal in the seed matches its `ENUM(...)` definition (`OPERATOR`/`ADMINISTRATOR`,
 lifecycle status, `PUBLISHED`, `PASSED`, `GRANTED`, `ACTIVE`, `OPEN`). The whole seed was
 checked against the schema's enumerations before this file was added.
+
+---
+
+## 7. “Something went wrong” (Service unavailable page)
+
+That page comes from the application's own error handler (`src/Core/ErrorHandler.php`), so
+PHP is running and the app booted — something failed afterwards. It always prints a request
+id; the cause is written to the log next to it.
+
+**Read the log entry** (JSON, one object per line):
+
+```bash
+grep '820ea43633d09d1d3714b5d85370cc0a' storage/logs/bulbula.log
+```
+
+Look at `exception.class`, `exception.file`, `exception.line` and the first `trace` frame.
+The message itself is hashed, but class + file + line identify the failure precisely.
+
+**Run the health check** (cPanel → Terminal, or any shell in the web root):
+
+```bash
+php tools/healthcheck.php
+```
+
+It reports PASS/FAIL for: PHP version and extensions, `vendor/`, Monolog/PHPMailer/Google
+client, `env.local.json`, production-config guard, the database connection, all 26
+application tables, the listing columns this code expects, staff accounts, and writable
+`storage/*` directories. It never prints credentials. Exit code 0 means “the app can serve”.
+
+| Log shows | Meaning | Fix |
+| --- | --- | --- |
+| `PDOException … Unknown database` | `database.database` in `env.local.json` is wrong | use the exact cPanel DB name (`account_dbname`) |
+| `PDOException … Access denied` | wrong user/password, or the user is not attached to the DB | cPanel → MySQL Databases → Add User to Database |
+| `PDOException … Table '…branches' doesn't exist` | schema never imported | step 2, then check `SELECT COUNT(*) … information_schema.tables` = 26 |
+| `PDOException … Unknown column 'br.availability_status'` | schema is the old prototype | step 1 reset, then re-import |
+| `Error … Class "Monolog\Logger" not found` | `vendor/` missing on the server | `composer install` locally, commit `vendor/`, pull |
+| `RuntimeException … Unable to create secure log directory` | `storage/` not writable | `chmod 0750 storage storage/*` with the correct owner |
+| `RuntimeException … checksum has changed` | a migration file was edited after being applied | restore the file, or add a new migration |
+
+If you see the **plain-text** message “Bulbula.et is temporarily unavailable while secure
+production configuration is completed.”, that is a different guard: `app.env` is
+`production` but a production setting is unsafe (secret too short, staff login or 2FA gate
+off, debug on, or `database.driver` not `mysql`). The health check lists the exact problems.
