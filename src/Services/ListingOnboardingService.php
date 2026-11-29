@@ -221,7 +221,13 @@ final class ListingOnboardingService
         }
     }
 
-    private function validate(array $input): array
+    /**
+     * Normalises and validates everything the listing form captures. Shared by
+     * onboarding and by the staff edit screen so both enforce identical rules.
+     *
+     * @return array<string, mixed> the normalised facts, or ['error' => string]
+     */
+    public function validate(array $input): array
     {
         $text = static fn(string $key, int $max): string => mb_substr(trim((string) ($input[$key] ?? '')), 0, $max);
         $int  = static fn(string $key): ?int => (isset($input[$key]) && $input[$key] !== '') ? (int) $input[$key] : null;

@@ -478,6 +478,14 @@ final class BranchRepository
         return $row === null ? null : (int)$row['preparer_id'];
     }
 
+    /** How many listings hang off one owner record. */
+    public function countForBusiness(int $businessId): int
+    {
+        $stmt = Database::pdo()->prepare('SELECT COUNT(*) FROM branches WHERE business_id = :id');
+        $stmt->execute([':id' => $businessId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     public function findByIdForStaff(int $branchId): ?array
     {
         return Database::fetchOne(

@@ -16,6 +16,7 @@
   if (!form) return;
 
   const submitButton = form.querySelector('[data-submit-label]');
+  const busyLabel = form.dataset.busyLabel || 'Saving…';
   let dirty = false;
 
   const holderOf = (input) => input.closest('.b-lst-field') || input.closest('label') || input.parentElement;
@@ -115,7 +116,7 @@
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.classList.add('is-busy');
-      submitButton.textContent = 'Recording listing…';
+      submitButton.textContent = busyLabel;
     }
   }, true);
 
