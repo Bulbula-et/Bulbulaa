@@ -1,4 +1,427 @@
-/* Taxonomy management workspace */
-.b-taxonomy-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}.b-taxonomy-stat{padding:17px 18px;border:1px solid #d8e4ed;border-radius:12px;background:#fff;box-shadow:0 4px 15px rgba(29,64,95,.04)}.b-taxonomy-stat__label{display:block;color:#718195;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.b-taxonomy-stat__value{display:block;margin-top:7px;color:#173f68;font-size:24px;line-height:1;font-weight:760}.b-taxonomy-stat__meta{display:block;margin-top:6px;color:#8a97a5;font-size:10px}.b-taxonomy-create{overflow:hidden;margin-bottom:18px}.b-taxonomy-create__head{padding:16px 19px;border-bottom:1px solid #d9e5ee;background:linear-gradient(100deg,#edf5fb,#fff 72%)}.b-taxonomy-create__head h2{margin:0;color:#173f68;font-size:13px}.b-taxonomy-create__head p{margin:4px 0 0;color:#778798;font-size:10px}.b-taxonomy-form{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr auto;gap:13px;align-items:end;padding:19px}.b-taxonomy-form .b-btn{min-height:40px;white-space:nowrap}.b-taxonomy-register{overflow:hidden}.b-taxonomy-register__head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 19px;border-bottom:1px solid #dae5ed;background:#f7fafc}.b-taxonomy-register__head h2{margin:0;color:#244d70;font-size:13px}.b-taxonomy-register__head span{color:#7a8998;font-size:10px}.b-taxonomy-table th{background:#edf4fa;color:#315574}.b-taxonomy-table td{padding-top:14px;padding-bottom:14px}.b-taxonomy-level{display:inline-flex;align-items:center;gap:7px;color:#315b7e;font-size:10px;font-weight:750}.b-taxonomy-level:before{content:"";width:7px;height:7px;border-radius:50%;background:#397eb5}.b-taxonomy-level--child{padding-left:20px;color:#b84c08}.b-taxonomy-level--child:before{background:#058202}.b-taxonomy-name strong{display:block;color:#263849;font-size:12px}.b-taxonomy-name span{display:block;margin-top:4px;color:#788797;font-size:10px}.b-taxonomy-slug{font-family:var(--font-mono);color:#587087;font-size:10px}.b-taxonomy-count{display:inline-grid;min-width:30px;height:28px;place-items:center;border-radius:8px;background:#edf5fb;color:#24577e;font-size:11px;font-weight:750}.b-taxonomy-empty{padding:50px 20px;text-align:center;color:#7b8998}.b-taxonomy-empty strong{display:block;margin-bottom:5px;color:#244d70}
-@media(max-width:1150px){.b-taxonomy-form{grid-template-columns:repeat(2,minmax(180px,1fr))}.b-taxonomy-form>div:last-child{grid-column:1/-1}.b-taxonomy-form .b-btn{width:100%}}
-@media(max-width:680px){.b-taxonomy-summary{grid-template-columns:1fr}.b-taxonomy-form{grid-template-columns:1fr}.b-taxonomy-form>div:last-child{grid-column:auto}.b-taxonomy-register__head{align-items:flex-start;flex-direction:column}}
+/* Taxonomy workspace — compact register with row-level editing */
+
+/* ---- Summary chips -------------------------------------------------------- */
+.b-tax-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.b-tax-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 14px;
+  background: #fff;
+  border: 1px solid var(--staff-line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 29, 45, 0.025);
+}
+
+.b-tax-stat__num {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #16203a;
+}
+
+.b-tax-stat__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--staff-muted);
+}
+
+/* ---- Add classification (collapsed) --------------------------------------- */
+.b-tax-create {
+  margin: 0 0 14px;
+  background: #fff;
+  border: 1px solid var(--staff-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 29, 45, 0.025);
+  overflow: hidden;
+}
+
+.b-tax-create__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.b-tax-create__bar::-webkit-details-marker {
+  display: none;
+}
+
+.b-tax-create__bar:hover {
+  background: #fafbfc;
+}
+
+.b-tax-create[open] .b-tax-create__bar {
+  background: #fcfdfc;
+  border-bottom: 1px solid var(--staff-line);
+}
+
+.b-tax-create__mark {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(5, 130, 2, 0.1);
+  color: #046b01;
+}
+
+.b-tax-create__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.b-tax-create__text strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #16203a;
+}
+
+.b-tax-create__text span {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--staff-muted);
+}
+
+.b-tax-create__bar::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid #9aa5b5;
+  border-bottom: 2px solid #9aa5b5;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.18s ease;
+}
+
+.b-tax-create[open] .b-tax-create__bar::after {
+  transform: rotate(-135deg) translateY(-1px);
+}
+
+.b-tax-form {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.1fr) minmax(160px, 1fr) minmax(150px, 0.9fr) minmax(200px, 1.4fr) auto;
+  gap: 10px 12px;
+  align-items: end;
+  padding: 14px 16px 16px;
+}
+
+.b-tax-field {
+  min-width: 0;
+}
+
+.b-tax-form textarea.b-input {
+  min-height: 40px;
+  max-height: 90px;
+}
+
+.b-tax-form__actions {
+  display: flex;
+  align-items: center;
+}
+
+.b-tax-form__actions .b-btn {
+  white-space: nowrap;
+}
+
+/* ---- Register ------------------------------------------------------------- */
+.b-tax-register {
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.b-tax-register__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--staff-line);
+  background: #fbfcfd;
+}
+
+.b-tax-register__head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #16203a;
+}
+
+.b-tax-register__head span {
+  font-size: 11px;
+  color: var(--staff-muted);
+}
+
+.b-tax-table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.b-tax-table th {
+  padding: 9px 14px;
+  background: #fafbfc;
+}
+
+.b-tax-table td {
+  padding: 9px 14px;
+}
+
+.b-tax-table tbody tr:hover td {
+  background: #fbfcfd;
+}
+
+.b-tax-col-slug {
+  width: 190px;
+}
+
+.b-tax-col-count {
+  width: 84px;
+  text-align: center;
+}
+
+.b-tax-col-actions {
+  width: 96px;
+  text-align: right;
+}
+
+/* Hierarchy: a dot per row, a rail down the subcategory branch */
+.b-tax-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.b-tax-name__rail {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8fb4d6;
+}
+
+.b-tax-row--child .b-tax-name__rail {
+  background: #4fa531;
+}
+
+.b-tax-name__body {
+  min-width: 0;
+}
+
+.b-tax-name__body strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #15203a;
+}
+
+.b-tax-row--child .b-tax-name__body strong {
+  font-weight: 600;
+  color: #24324a;
+}
+
+.b-tax-name__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #8b95a5;
+}
+
+.b-tax-name--child {
+  position: relative;
+}
+
+.b-tax-name--child::before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #e6eaef;
+}
+
+.b-tax-name--child .b-tax-name__rail {
+  margin-left: 22px;
+}
+
+.b-tax-slug code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  color: #587087;
+}
+
+.b-tax-count__pill {
+  display: inline-grid;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 999px;
+  background: #eef4fa;
+  color: #24577e;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.b-tax-row--child .b-tax-count__pill {
+  background: #f2f7f0;
+  color: #3c6b2f;
+}
+
+.b-tax-empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 12px;
+  color: #7b8998;
+}
+
+.b-tax-empty strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: #244d70;
+}
+
+/* ---- Row edit menu (overlay, same pattern as the listings table) ---------- */
+.b-tax-actions {
+  text-align: right;
+}
+
+.b-tax-menu {
+  display: inline-block;
+  position: relative;
+  text-align: left;
+}
+
+.b-tax-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid #dfe4ea;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #33405a;
+  cursor: pointer;
+  list-style: none;
+}
+
+.b-tax-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.b-tax-menu > summary:hover {
+  border-color: #c9d3de;
+  background: #f8fafc;
+}
+
+.b-tax-menu[open] > summary {
+  border-color: #b9cde0;
+  background: #f2f8fd;
+}
+
+.b-tax-menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 300px;
+  max-height: min(64vh, 420px);
+  overflow: auto;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e2e7ee;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(16, 32, 54, 0.16);
+}
+
+.b-tax-menu__panel form {
+  display: grid;
+  gap: 8px;
+}
+
+.b-tax-menu__panel label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #6b7789;
+}
+
+.b-tax-menu__panel .b-input,
+.b-tax-menu__panel .b-select {
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 7px !important;
+}
+
+.b-tax-menu__panel textarea.b-input {
+  min-height: 50px !important;
+}
+
+.b-tax-menu__panel .b-btn {
+  justify-self: start;
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+}
+
+.b-tax-menu__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.b-tax-menu__check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 11px !important;
+  color: #3f495a !important;
+}
+
+/* ---- Responsive ----------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .b-tax-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .b-tax-form__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .b-tax-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .b-tax-col-slug {
+    display: none;
+  }
+
+  .b-tax-menu__panel {
+    width: min(300px, calc(100vw - 40px));
+  }
+}

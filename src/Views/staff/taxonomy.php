@@ -4,7 +4,7 @@ use Bulbula\Core\Csrf;
 use Bulbula\Core\View;
 
 $categories = $categories ?? [];
-$aliasText=static fn(array $rows):string=>implode("\n",array_map(static fn(array $a):string=>(($a['language_code']??'en')==='en'?'':$a['language_code'].':').$a['alias_term'],$rows));
+$aliasText = static fn(array $rows): string => implode("\n", array_map(static fn(array $a): string => (($a['language_code'] ?? 'en') === 'en' ? '' : $a['language_code'] . ':') . $a['alias_term'], $rows));
 $subcategoryCount = 0;
 $publishedBranches = 0;
 foreach ($categories as $category) {
@@ -14,38 +14,132 @@ foreach ($categories as $category) {
         $publishedBranches += (int) ($subcategory['published_branch_count'] ?? 0);
     }
 }
+
+/** Row-level edit panel; identical fields and action to the inline forms it replaces. */
+$renderEdit = static function (array $row, bool $isChild) use ($categories, $aliasText): string {
+    $html  = '<details class="b-tax-menu">';
+    $html .= '<summary>Edit</summary>';
+    $html .= '<div class="b-tax-menu__panel">';
+    $html .= '<form action="/staff/taxonomy/save" method="POST">' . Csrf::field();
+    $html .= '<input type="hidden" name="id" value="' . (int) $row['id'] . '">';
+    if ($isChild) {
+        $html .= '<label><span>Parent category</span><select name="parent_id" class="b-select">';
+        foreach ($categories as $parent) {
+            $selected = (int) $parent['id'] === (int) ($row['parent_id'] ?? 0) ? ' selected' : '';
+            $html .= '<option value="' . (int) $parent['id'] . '"' . $selected . '>' . View::e((string) $parent['name_en']) . '</option>';
+        }
+        $html .= '</select></label>';
+    }
+    $html .= '<label><span>English name</span><input class="b-input" name="name_en" value="' . View::e((string) $row['name_en']) . '" required></label>';
+    $html .= '<label><span>URL slug</span><input class="b-input" name="slug" value="' . View::e((string) $row['slug']) . '" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>';
+    $html .= '<label><span>Search aliases</span><textarea class="b-input" name="aliases" rows="2">' . View::e($aliasText($row['aliases'] ?? [])) . '</textarea></label>';
+    $html .= '<div class="b-tax-menu__row">';
+    $html .= '<label><span>Order</span><input type="number" class="b-input" name="display_order" value="' . (int) ($row['display_order'] ?? 0) . '"></label>';
+    $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="is_active" value="1"' . (!empty($row['is_active']) ? ' checked' : '') . '> <span>Active</span></label>';
+    $html .= '</div>';
+    $html .= '<button class="b-btn b-btn--outline b-btn--sm">Save classification</button>';
+    $html .= '</form></div></details>';
+
+    return $html;
+};
 ?>
-<section class="b-taxonomy-summary" aria-label="Taxonomy summary">
-  <article class="b-taxonomy-stat"><span class="b-taxonomy-stat__label">Primary categories</span><strong class="b-taxonomy-stat__value"><?= count($categories) ?></strong><span class="b-taxonomy-stat__meta">Level-one discovery groups</span></article>
-  <article class="b-taxonomy-stat"><span class="b-taxonomy-stat__label">Subcategories</span><strong class="b-taxonomy-stat__value"><?= $subcategoryCount ?></strong><span class="b-taxonomy-stat__meta">Level-two directory classifications</span></article>
-  <article class="b-taxonomy-stat"><span class="b-taxonomy-stat__label">Published assignments</span><strong class="b-taxonomy-stat__value"><?= $publishedBranches ?></strong><span class="b-taxonomy-stat__meta">Branch-category relationships</span></article>
+<section class="b-tax-stats" aria-label="Taxonomy summary">
+  <div class="b-tax-stat"><strong class="b-tax-stat__num b-tabular"><?= count($categories) ?></strong><span class="b-tax-stat__label">Primary categories</span></div>
+  <div class="b-tax-stat"><strong class="b-tax-stat__num b-tabular"><?= $subcategoryCount ?></strong><span class="b-tax-stat__label">Subcategories</span></div>
+  <div class="b-tax-stat"><strong class="b-tax-stat__num b-tabular"><?= $publishedBranches ?></strong><span class="b-tax-stat__label">Listings assigned</span></div>
 </section>
 
-<section class="b-card b-taxonomy-create">
-  <header class="b-taxonomy-create__head"><h2>Add a category or subcategory</h2><p>Maintain the controlled two-level directory vocabulary used across the public directory.</p></header>
-  <form action="/staff/taxonomy/save" method="POST" class="b-taxonomy-form">
+<details class="b-tax-create">
+  <summary class="b-tax-create__bar">
+    <span class="b-tax-create__mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>
+    <span class="b-tax-create__text">
+      <strong>Add a category or subcategory</strong>
+      <span>Two levels only: a primary category, or a subcategory under one of them.</span>
+    </span>
+  </summary>
+
+  <form action="/staff/taxonomy/save" method="POST" class="b-tax-form">
     <?= Csrf::field() ?>
-    <div><label class="b-label" for="tax-parent">Parent category</label><select id="tax-parent" name="parent_id" class="b-select"><option value="">None — create level one</option><?php foreach ($categories as $cat): ?><option value="<?= (int) $cat['id'] ?>"><?= View::e($cat['name_en']) ?></option><?php endforeach; ?></select></div>
-    <div><label class="b-label" for="tax-en">English name</label><input id="tax-en" type="text" name="name_en" class="b-input" placeholder="e.g. Diagnostic Labs" required></div>
-    
-    <div><label class="b-label" for="tax-slug">URL slug</label><input id="tax-slug" type="text" name="slug" class="b-input" placeholder="e.g. diagnostic-labs" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></div>
-    <div><label class="b-label" for="tax-aliases">Search aliases</label><textarea id="tax-aliases" name="aliases" class="b-input" rows="2" placeholder="One per line; optional am: or translit: prefix"></textarea></div>
-    <input type="hidden" name="is_active" value="1"><div><button type="submit" class="b-btn b-btn--primary b-btn--sm">Save classification</button></div>
-  </form>
-</section>
-
-<section class="b-card b-taxonomy-register">
-  <header class="b-taxonomy-register__head"><h2>Classification register</h2><span>Two-level hierarchy </span></header>
-  <?php if ($categories === []): ?>
-    <div class="b-taxonomy-empty"><strong>No categories configured</strong>Create the first level-one category to begin the directory taxonomy.</div>
-  <?php else: ?>
-    <div class="b-table-wrap" style="border:0;border-radius:0;box-shadow:none"><table class="b-table b-taxonomy-table"><thead><tr><th>Hierarchy</th><th>Classification</th><th>URL slug</th><th>Published listings</th></tr></thead><tbody>
-      <?php foreach ($categories as $cat): ?>
-        <tr><td><span class="b-taxonomy-level">Level 1</span></td><td class="b-taxonomy-name"><strong><?= View::e($cat['name_en']) ?></strong><span><?= !empty($cat['is_active'])?'Active':'Inactive' ?> · <?= count($cat['aliases']??[]) ?> aliases</span><details><summary>Edit category</summary><form action="/staff/taxonomy/save" method="POST" class="b-taxonomy-form"><?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int)$cat['id'] ?>"><input class="b-input" name="name_en" value="<?= View::e($cat['name_en']) ?>" required><input class="b-input" name="slug" value="<?= View::e($cat['slug']) ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required><textarea class="b-input" name="aliases" rows="2"><?= View::e($aliasText($cat['aliases']??[])) ?></textarea><input type="number" class="b-input" name="display_order" value="<?= (int)$cat['display_order'] ?>"><label><input type="checkbox" name="is_active" value="1" <?= !empty($cat['is_active'])?'checked':'' ?>> Active</label><button class="b-btn b-btn--outline b-btn--sm">Save</button></form></details></td><td><span class="b-taxonomy-slug"><?= View::e($cat['slug']) ?></span></td><td><span class="b-taxonomy-count"><?= (int) ($cat['published_branch_count'] ?? 0) ?></span></td></tr>
-        <?php foreach ($cat['subcategories'] ?? [] as $sub): ?>
-          <tr><td><span class="b-taxonomy-level b-taxonomy-level--child">Level 2</span></td><td class="b-taxonomy-name"><strong><?= View::e($sub['name_en']) ?></strong><span>Under <?= View::e($cat['name_en']) ?> · <?= !empty($sub['is_active'])?'Active':'Inactive' ?></span><details><summary>Edit subcategory</summary><form action="/staff/taxonomy/save" method="POST" class="b-taxonomy-form"><?= Csrf::field() ?><input type="hidden" name="id" value="<?= (int)$sub['id'] ?>"><select name="parent_id" class="b-select"><?php foreach($categories as $parent): ?><option value="<?= (int)$parent['id'] ?>" <?= (int)$parent['id']===(int)$sub['parent_id']?'selected':'' ?>><?= View::e($parent['name_en']) ?></option><?php endforeach; ?></select><input class="b-input" name="name_en" value="<?= View::e($sub['name_en']) ?>" required><input class="b-input" name="slug" value="<?= View::e($sub['slug']) ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required><textarea class="b-input" name="aliases" rows="2"><?= View::e($aliasText($sub['aliases']??[])) ?></textarea><input type="number" class="b-input" name="display_order" value="<?= (int)$sub['display_order'] ?>"><label><input type="checkbox" name="is_active" value="1" <?= !empty($sub['is_active'])?'checked':'' ?>> Active</label><button class="b-btn b-btn--outline b-btn--sm">Save</button></form></details></td><td><span class="b-taxonomy-slug"><?= View::e($sub['slug']) ?></span></td><td><span class="b-taxonomy-count"><?= (int) ($sub['published_branch_count'] ?? 0) ?></span></td></tr>
+    <div class="b-tax-field">
+      <label class="b-label" for="tax-parent">Parent category</label>
+      <select id="tax-parent" name="parent_id" class="b-select">
+        <option value="">None — create level one</option>
+        <?php foreach ($categories as $cat): ?>
+          <option value="<?= (int) $cat['id'] ?>"><?= View::e($cat['name_en']) ?></option>
         <?php endforeach; ?>
-      <?php endforeach; ?>
-    </tbody></table></div>
+      </select>
+    </div>
+    <div class="b-tax-field">
+      <label class="b-label" for="tax-en">English name</label>
+      <input id="tax-en" type="text" name="name_en" class="b-input" placeholder="e.g. Apartments" required>
+    </div>
+    <div class="b-tax-field">
+      <label class="b-label" for="tax-slug">URL slug</label>
+      <input id="tax-slug" type="text" name="slug" class="b-input" placeholder="e.g. apartments" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required>
+    </div>
+    <div class="b-tax-field">
+      <label class="b-label" for="tax-aliases">Search aliases</label>
+      <textarea id="tax-aliases" name="aliases" class="b-input" rows="2" placeholder="One per line; optional am: or translit: prefix"></textarea>
+    </div>
+    <div class="b-tax-form__actions">
+      <input type="hidden" name="is_active" value="1">
+      <button type="submit" class="b-btn b-btn--primary b-btn--sm">Save classification</button>
+    </div>
+  </form>
+</details>
+
+<section class="b-card b-tax-register">
+  <header class="b-tax-register__head">
+    <h2>Classification register</h2>
+    <span><?= count($categories) ?> primary · <?= $subcategoryCount ?> subcategories</span>
+  </header>
+
+  <?php if ($categories === []): ?>
+    <div class="b-tax-empty"><strong>No categories configured</strong>Create the first level-one category to begin the catalogue taxonomy.</div>
+  <?php else: ?>
+    <div class="b-table-wrap b-tax-table-wrap">
+      <table class="b-table b-tax-table">
+        <thead>
+          <tr>
+            <th>Classification</th>
+            <th class="b-tax-col-slug">URL slug</th>
+            <th class="b-tax-col-count">Listings</th>
+            <th class="b-tax-col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($categories as $cat): ?>
+            <tr class="b-tax-row b-tax-row--parent">
+              <td class="b-tax-name">
+                <span class="b-tax-name__rail" aria-hidden="true"></span>
+                <span class="b-tax-name__body">
+                  <strong><?= View::e($cat['name_en']) ?></strong>
+                  <span class="b-tax-name__meta">Level 1 · <?= !empty($cat['is_active']) ? 'Active' : 'Inactive' ?> · <?= count($cat['aliases'] ?? []) ?> <?= count($cat['aliases'] ?? []) === 1 ? 'alias' : 'aliases' ?></span>
+                </span>
+              </td>
+              <td class="b-tax-slug"><code><?= View::e($cat['slug']) ?></code></td>
+              <td class="b-tax-count"><span class="b-tax-count__pill b-tabular"><?= (int) ($cat['published_branch_count'] ?? 0) ?></span></td>
+              <td class="b-tax-actions"><?= $renderEdit($cat, false) ?></td>
+            </tr>
+            <?php foreach ($cat['subcategories'] ?? [] as $sub): ?>
+              <tr class="b-tax-row b-tax-row--child">
+                <td class="b-tax-name b-tax-name--child">
+                  <span class="b-tax-name__rail" aria-hidden="true"></span>
+                  <span class="b-tax-name__body">
+                    <strong><?= View::e($sub['name_en']) ?></strong>
+                    <span class="b-tax-name__meta">Level 2 · under <?= View::e($cat['name_en']) ?> · <?= !empty($sub['is_active']) ? 'Active' : 'Inactive' ?></span>
+                  </span>
+                </td>
+                <td class="b-tax-slug"><code><?= View::e($sub['slug']) ?></code></td>
+                <td class="b-tax-count"><span class="b-tax-count__pill b-tabular"><?= (int) ($sub['published_branch_count'] ?? 0) ?></span></td>
+                <td class="b-tax-actions"><?= $renderEdit($sub, true) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   <?php endif; ?>
 </section>
