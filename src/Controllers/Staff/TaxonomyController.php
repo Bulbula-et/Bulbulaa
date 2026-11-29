@@ -22,7 +22,15 @@ final class TaxonomyController
     {
         $categories=$this->taxonomyRepo->getFullTree(false);
         foreach($categories as &$category){$category['aliases']=$this->taxonomyRepo->aliasesFor((int)$category['id']);foreach($category['subcategories'] as &$sub)$sub['aliases']=$this->taxonomyRepo->aliasesFor((int)$sub['id']);unset($sub);}unset($category);
-        return Response::html(View::render('staff/taxonomy',['pageTitle'=>'Taxonomy Catalogue — Staff Console','activeNav'=>'taxonomy','staff'=>$this->staffAuth->currentStaff(),'categories'=>$categories], 'staff'));
+        return Response::html(View::render('staff/taxonomy',[
+            'pageTitle'=>'Taxonomy Catalogue — Staff Console',
+            'activeNav'=>'taxonomy',
+            'staff'=>$this->staffAuth->currentStaff(),
+            'categories'=>$categories,
+            // Lets the editor say plainly that cover images need the migration,
+            // instead of offering a file field that could not store anything.
+            'imageColumnReady'=>\Bulbula\Core\Database::columnExists('categories','image_path'),
+        ], 'staff'));
     }
     public function save(Request $request): Response
     {
