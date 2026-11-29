@@ -38,7 +38,28 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
     $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="is_active" value="1"' . (!empty($row['is_active']) ? ' checked' : '') . '> <span>Active</span></label>';
     $html .= '</div>';
     $html .= '<button class="b-btn b-btn--outline b-btn--sm">Save classification</button>';
-    $html .= '</form></div></details>';
+    $html .= '</form>';
+
+    // Delete: disclosure -> type the slug -> tick the box -> submit (three deliberate steps).
+    $childCount = count($row['subcategories'] ?? []);
+    $assigned   = (int) ($row['published_branch_count'] ?? 0);
+    $html .= '<details class="b-tax-danger">';
+    $html .= '<summary>Delete ' . ($isChild ? 'subcategory' : 'category') . '</summary>';
+    $html .= '<div class="b-tax-danger__body">';
+    if ($childCount > 0) {
+        $html .= '<p class="b-tax-danger__note">Locked: ' . $childCount . ' subcategor' . ($childCount === 1 ? 'y' : 'ies') . ' still sit under this category. Delete or move them first.</p>';
+    } elseif ($assigned > 0) {
+        $html .= '<p class="b-tax-danger__note">Locked: ' . $assigned . ' published listing' . ($assigned === 1 ? '' : 's') . ' use this category. Move them first.</p>';
+    } else {
+        $html .= '<p class="b-tax-danger__note">This cannot be undone. Step 1: type <code>' . View::e((string) $row['slug']) . '</code>. Step 2: tick the box. Step 3: delete.</p>';
+        $html .= '<form action="/staff/taxonomy/delete" method="POST">' . Csrf::field();
+        $html .= '<input type="hidden" name="id" value="' . (int) $row['id'] . '">';
+        $html .= '<label><span>Type the slug to confirm</span><input class="b-input" type="text" name="confirm_slug" required autocomplete="off" spellcheck="false" pattern="' . View::e((string) $row['slug']) . '" placeholder="' . View::e((string) $row['slug']) . '"></label>';
+        $html .= '<label class="b-tax-danger__check"><input type="checkbox" name="confirm_delete" value="1" required> <span>I understand this deletes permanently</span></label>';
+        $html .= '<button class="b-btn b-tax-danger__submit" type="submit">Delete permanently</button>';
+        $html .= '</form>';
+    }
+    $html .= '</div></details></div></details>';
 
     return $html;
 };

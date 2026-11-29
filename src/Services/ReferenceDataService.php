@@ -31,7 +31,7 @@ final class ReferenceDataService
         $children=$id>0?(int)Database::fetchOne('SELECT COUNT(*) AS n FROM categories WHERE parent_id=:id',[':id'=>$id])['n']:0;
         if($children>0 && $parentId!==null)return ['ok'=>false,'error'=>'A category with children cannot become a subcategory.'];
         if(!$active && $id>0){
-            $assigned=(int)Database::fetchOne('SELECT (SELECT COUNT(*) FROM businesses WHERE primary_category_id=:id)+(SELECT COUNT(*) FROM business_secondary_categories WHERE category_id=:id) AS n',[':id'=>$id])['n'];
+            $assigned=(int)Database::fetchOne('SELECT (SELECT COUNT(*) FROM businesses WHERE primary_category_id=:cat_primary) + (SELECT COUNT(*) FROM business_secondary_categories WHERE category_id=:cat_secondary) AS n',[':cat_primary'=>$id,':cat_secondary'=>$id])['n'];
             $activeChildren=(int)Database::fetchOne('SELECT COUNT(*) AS n FROM categories WHERE parent_id=:id AND is_active=1',[':id'=>$id])['n'];
             if($assigned>0 || $activeChildren>0)return ['ok'=>false,'error'=>'Reassign Businesses and deactivate child categories before deactivating this category.'];
         }
@@ -46,6 +46,63 @@ final class ReferenceDataService
             $pdo->commit();
         }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();return ['ok'=>false,'error'=>'Category change was rejected; verify uniqueness and hierarchy.'];}
         Cache::invalidateTags(['categories','branches']);return ['ok'=>true,'id'=>$saved];
+    }
+
+    /**
+     * Removes a category or subcategory. Refused while anything still references it:
+     * subcategories, listings (primary or secondary category) and sponsored campaigns.
+     */
+    public function deleteCategory(array $input, int $staffId): array
+    {
+        $id = (int) ($input['id'] ?? 0);
+        if ($id <= 0) {
+            return ['ok' => false, 'error' => 'Choose a category to delete.'];
+        }
+        $before = $this->taxonomy->findById($id);
+        if ($before === null) {
+            return ['ok' => false, 'error' => 'Category not found.'];
+        }
+        if (mb_strtolower(trim((string) ($input['confirm_slug'] ?? ''))) !== mb_strtolower(trim((string) $before['slug']))) {
+            return ['ok' => false, 'error' => 'Type the exact slug "' . $before['slug'] . '" to confirm the deletion.'];
+        }
+        if ((string) ($input['confirm_delete'] ?? '') !== '1') {
+            return ['ok' => false, 'error' => 'Tick the confirmation box before deleting.'];
+        }
+
+        $pdo = null;
+        try {
+            $children = (int) Database::fetchOne('SELECT COUNT(*) AS n FROM categories WHERE parent_id=:id', [':id' => $id])['n'];
+            if ($children > 0) {
+                return ['ok' => false, 'error' => 'This category still has ' . $children . ' subcategor' . ($children === 1 ? 'y' : 'ies') . '. Delete or move them first.'];
+            }
+            $assigned = (int) Database::fetchOne(
+                'SELECT (SELECT COUNT(*) FROM businesses WHERE primary_category_id=:cat_primary) '
+                . '+ (SELECT COUNT(*) FROM business_secondary_categories WHERE category_id=:cat_secondary) AS n',
+                [':cat_primary' => $id, ':cat_secondary' => $id]
+            )['n'];
+            if ($assigned > 0) {
+                return ['ok' => false, 'error' => $assigned . ' listing' . ($assigned === 1 ? '' : 's') . ' still use this category. Move them to another category first.'];
+            }
+            $campaigns = (int) Database::fetchOne('SELECT COUNT(*) AS n FROM campaigns WHERE target_category_id=:id', [':id' => $id])['n'];
+            if ($campaigns > 0) {
+                return ['ok' => false, 'error' => $campaigns . ' sponsored campaign' . ($campaigns === 1 ? '' : 's') . ' target this category. Retarget or end them first.'];
+            }
+
+            $pdo = Database::pdo();
+            $pdo->beginTransaction();
+            Database::execute('DELETE FROM category_aliases WHERE category_id=:id', [':id' => $id]);
+            Database::execute('DELETE FROM categories WHERE id=:id', [':id' => $id]);
+            $this->audit->logStaffAction($staffId, 'CATEGORY_DELETED', 'category', $id, $before, null);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo !== null && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return ['ok' => false, 'error' => 'Category delete was rejected: ' . $e->getMessage()];
+        }
+
+        Cache::invalidateTags(['categories', 'branches']);
+        return ['ok' => true, 'id' => $id];
     }
 
     public function saveArea(array $input,int $staffId): array
