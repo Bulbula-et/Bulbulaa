@@ -96,6 +96,12 @@ $home = probe('home listings, 9 rows (the listing SELECT)', static fn (): array 
 probe('home listings, SALE', static fn (): array => $repo->listPublishedForHome(6, 'SALE'));
 probe('home listings, RENT', static fn (): array => $repo->listPublishedForHome(6, 'RENT'));
 
+// A working query over an empty catalogue is green and useless: the page renders
+// with nothing on it. Say so instead of letting PASS imply a healthy site.
+if (is_array($home) && $home === []) {
+    printf("\033[33mWARN\033[0m %-46s %s\n", 'catalogue is empty', 'no public listings — run php tools/catalogue_report.php');
+}
+
 probe('full home payload', static fn (): array => (new DiscoveryService())->getHomePayload('WEB', null));
 probe('search "house"', static fn (): array => $repo->searchOrganic('house'));
 probe('autocomplete "a"', static fn (): array => $repo->autocompleteSuggestions('a'));
