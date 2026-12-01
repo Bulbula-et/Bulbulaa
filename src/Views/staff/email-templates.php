@@ -3,10 +3,15 @@ declare(strict_types=1);
 use Bulbula\Core\Csrf;
 use Bulbula\Core\View;
 use Bulbula\Services\EmailTemplateCatalog;
-$subject = (string)($selectedRevision['subject_template'] ?? $initial['subject']);
-$html = (string)($selectedRevision['html_template'] ?? $initial['html']);
-$text = (string)($selectedRevision['text_template'] ?? $initial['text']);
-$project = json_decode((string)($selectedRevision['project_json'] ?? ''), true);
+// A rejected save hands its content back through $pendingInput so a token
+// expiry or a validation error never costs the operator the design.
+$pending = is_array($pendingInput ?? null) ? $pendingInput : null;
+$subject = (string)($pending['subject'] ?? $selectedRevision['subject_template'] ?? $initial['subject']);
+$html = (string)($pending['html'] ?? $selectedRevision['html_template'] ?? $initial['html']);
+$text = (string)($pending['text'] ?? $selectedRevision['text_template'] ?? $initial['text']);
+$project = ($pending !== null && (string)($pending['project'] ?? '') !== '')
+    ? json_decode((string)$pending['project'], true)
+    : json_decode((string)($selectedRevision['project_json'] ?? ''), true);
 $data = json_encode(['html'=>$html, 'project'=>$project], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 ?>
 <section class="b-email-page">

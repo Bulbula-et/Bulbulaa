@@ -198,7 +198,10 @@ curl -sS -o /dev/null -b "$TMP/staff.cookies" -X POST "$BASE/staff/campaigns/$AC
 CAMPAIGN_STATUS="$(db_scalar "SELECT status FROM sponsorship_campaigns WHERE id=$ACTIVE_CAMPAIGN_ID")"; TERMINATION_REASON="$(db_scalar "SELECT termination_reason FROM sponsorship_campaigns WHERE id=$ACTIVE_CAMPAIGN_ID")"
 [[ "$CAMPAIGN_STATUS" == "TERMINATED_EARLY" && "$TERMINATION_REASON" == "Commercial agreement ended before scheduled completion" ]] || fail "Administrator termination did not remove campaign inventory with reason"
 METRICS_BEFORE="$(db_scalar "SELECT COALESCE(SUM(clicks_count),0) FROM sponsorship_daily_metrics WHERE campaign_id=$ACTIVE_CAMPAIGN_ID")"; CAMPAIGN_BIZ_SLUG="$(db_scalar "SELECT bz.slug FROM sponsorship_campaigns sc JOIN businesses bz ON bz.id=sc.business_id WHERE sc.id=$ACTIVE_CAMPAIGN_ID")"; CAMPAIGN_BRANCH_SLUG="$(db_scalar "SELECT br.branch_slug FROM sponsorship_campaigns sc JOIN branches br ON br.id=sc.branch_id WHERE sc.id=$ACTIVE_CAMPAIGN_ID")"
-curl -sS -o /dev/null -X POST "$BASE/b/$CAMPAIGN_BIZ_SLUG/$CAMPAIGN_BRANCH_SLUG/act" --data-urlencode 'action_type=share' --data-urlencode "campaign_id=$ACTIVE_CAMPAIGN_ID"
+# The analytics endpoint now requires the page's CSRF token, so the probe carries a real one.
+curl -fsS -c "$TMP/act.cookies" "$BASE/auth/login" -o "$TMP/act-login.html"
+ACT_CSRF="$(csrf_from "$TMP/act-login.html")"; [[ -n "$ACT_CSRF" ]] || fail "Analytics CSRF token missing"
+curl -sS -o /dev/null -b "$TMP/act.cookies" -X POST "$BASE/b/$CAMPAIGN_BIZ_SLUG/$CAMPAIGN_BRANCH_SLUG/act" --data-urlencode 'action_type=share' --data-urlencode "campaign_id=$ACTIVE_CAMPAIGN_ID" --data-urlencode "_csrf=$ACT_CSRF"
 METRICS_AFTER="$(db_scalar "SELECT COALESCE(SUM(clicks_count),0) FROM sponsorship_daily_metrics WHERE campaign_id=$ACTIVE_CAMPAIGN_ID")"; [[ "$METRICS_AFTER" == "$METRICS_BEFORE" ]] || fail "Terminated campaign accepted post-termination delivery metrics"
 pass "C-27 Operator denial, immediate termination, and stale-delivery metric rejection are enforced"
 

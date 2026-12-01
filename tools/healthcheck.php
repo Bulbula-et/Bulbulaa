@@ -127,6 +127,20 @@ if ($pdo !== null) {
     check('all ' . count($requiredTables) . ' application tables', $missing === [],
         $missing === [] ? count($present) . ' tables found' : 'missing: ' . implode(', ', $missing));
 
+    // Schema truth: the applied set is compared with the shipped files. This is
+    // the check that would have caught the unloadable category-image migration,
+    // and it is why a deployed code change can no longer outrun the schema
+    // silently.
+    try {
+        $runner = new \Bulbula\Database\MigrationRunner($pdo);
+        $rows = $runner->status();
+        $pending = array_values(array_filter($rows, static fn (array $row): bool => $row['status'] !== 'APPLIED'));
+        check('all ' . count($rows) . ' migrations applied', $pending === [],
+            $pending === [] ? 'schema is current' : 'not applied: ' . implode(', ', array_column($pending, 'version')));
+    } catch (Throwable $e) {
+        check('migration set loads', false, $e::class . ': ' . substr($e->getMessage(), 0, 160));
+    }
+
     // The live guard needs the database (staff credentials and the D-45 gate),
     // so it can only run here, after the connection is proven.
     if ($env === 'production') {

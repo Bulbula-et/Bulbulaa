@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Bulbula\Controllers\Public;
 
+use Bulbula\Core\Csrf;
+use Bulbula\Core\RateLimiter;
 use Bulbula\Core\Request;
 use Bulbula\Core\Response;
 use Bulbula\Core\View;
@@ -39,6 +41,16 @@ final class BranchProfileController
      */
     public function recordAction(Request $request): Response
     {
+        // Analytics are a write: without the page's CSRF token any third-party
+        // site could inflate a branch's counters or a live campaign's clicks.
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) {
+            return Response::json(['ok' => false, 'error' => 'security_token'], 403);
+        }
+        // A human cannot press 60 actions a minute; a loop can.
+        if (!RateLimiter::allow('branch_action:' . $request->clientIpHash(), 60, 60)) {
+            return Response::json(['ok' => false, 'error' => 'rate_limited'], 429);
+        }
+
         $businessSlug = (string) $request->param('business_slug', '');
         $branchSlug   = (string) $request->param('branch_slug', '');
         $actionType   = (string) $request->input('action_type', '');
