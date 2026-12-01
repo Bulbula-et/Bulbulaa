@@ -20,7 +20,7 @@ curl -fsS -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" "$BASE/staff/2fa" -o "
 CSRF="$(csrf_from "$TMP/staff-2fa.html")"; [[ -n "$CSRF" ]] || fail "Staff TOTP CSRF token missing"
 SECRET="$(grep -oE '>[A-Z2-7]{32}<' "$TMP/staff-2fa.html" | head -1 | tr -d '<>' || true)"
 if [[ -n "$SECRET" ]]; then
-  TOTP_SECRET="$SECRET" TOTP_CODE="$(TOTP_SECRET="$SECRET" php -r 'require "vendor/autoload.php"; $p=new class implements RobThree\Auth\Providers\Qr\IQRCodeProvider{public function getQRCodeImage(string $q,int $s):string{return "";} public function getMimeType():string{return "text/plain";}}; echo (new RobThree\Auth\TwoFactorAuth($p,"Bulbula.et Staff",6,30))->getCode(getenv("TOTP_SECRET"));')"
+  TOTP_SECRET="$SECRET" TOTP_CODE="$(TOTP_SECRET="$SECRET" php -r 'require "vendor/autoload.php"; $p=new class implements RobThree\Auth\Providers\Qr\IQRCodeProvider{public function getQRCodeImage(string $q,int $s):string{return "";} public function getMimeType():string{return "text/plain";}}; echo (new RobThree\Auth\TwoFactorAuth($p,"Bulbula Brokers Staff",6,30))->getCode(getenv("TOTP_SECRET"));')"
 else
   TOTP_CODE="$(php tests/totp_code.php admin@bulbula.et)"
 fi

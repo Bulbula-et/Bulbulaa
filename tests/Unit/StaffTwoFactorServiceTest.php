@@ -22,7 +22,7 @@ final class StaffTwoFactorServiceTest extends TestCase
             public function getQRCodeImage(string $qrText, int $size): string { return ''; }
             public function getMimeType(): string { return 'text/plain'; }
         };
-        $code = (new TwoFactorAuth($provider, 'Bulbula.et Staff', 6, 30))->getCode($secret);
+        $code = (new TwoFactorAuth($provider, 'Bulbula Brokers Staff', 6, 30))->getCode($secret);
         self::assertTrue($service->verify($secret, $code));
         self::assertFalse($service->verify($secret, '000000') && $code !== '000000');
     }
@@ -33,6 +33,6 @@ final class StaffTwoFactorServiceTest extends TestCase
         $uri = $service->provisioningUri('admin@bulbula.et', $service->createSecret());
         self::assertStringStartsWith('otpauth://totp/', $uri);
         self::assertStringContainsString('admin%40bulbula.et', $uri);
-        self::assertStringContainsString('issuer=Bulbula.et%20Staff', $uri);
+        self::assertStringContainsString('issuer=Bulbula%20Brokers%20Staff', $uri);
     }
 }
