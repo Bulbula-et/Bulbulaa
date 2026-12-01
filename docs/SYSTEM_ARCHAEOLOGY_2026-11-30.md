@@ -476,6 +476,17 @@ if (Config::previewFeaturesEnabled() && !$valid && $password === 'BulbulaStaff20
 
 Both guards short-circuit every request (`index.php:41–50`) and emit the same plain-text 503 for twelve unrelated causes, so an operator cannot distinguish "app secret is the sample value" from "a staff account was compromised earlier today". The detail is only in the JSON log line `Production configuration blocked`. This is defensible security practice, but it makes the guard a silent outage machine unless the operator reads `storage/logs` — and per §R there is no alerting path. *(FACT; POTENTIAL CONCERN for operations.)*
 
+### S-26 (CLOSED 2026-12-01). CRITICAL — the public listing SELECT has been a syntax error since the merge of #28
+
+`BASE_PUBLIC_SELECT` carries a `%CATEGORY_IMAGE%` token that `publicSelect()` replaces with one column expression — `c.image_path AS primary_category_image`, or `NULL AS primary_category_image` when the column is missing. The token line in the constant ended **without a comma**, so every generated statement contained
+
+```sql
+c.icon_key AS primary_category_icon,
+c.image_path AS primary_category_image
+c.listing_profile AS listing_profile,
+```
+
+Both substitution branches are broken, so `prepare()` failed for **every** query built on `publicSelect()`: the home page, search, category and area pages, the branch profile, and the staff listing console. It was invisible to every check that was run on it — PHP parses, routes resolve, the CSRF sweep passes — because none of them execute SQL. It was found on 2026-12-01 by the perf bench (§Y-18), which refused to prepare the statement it had just read out of the repository. *(FACT — reproduced, fixed, guarded.)*
 
 ---
 
@@ -586,6 +597,9 @@ The analysis phase ended at commit `da9dcca`; the fixes below were made afterwar
 | 14 | **S-25 (new)** `QcReviewPolicyTest` asserted the pre-change rule, so two tests could not pass | The policy deliberately allows self-review since the catalogue became brokerage-owned, but the test still required the opposite. The test now matches the shipped contract (self-review allowed and recorded, independent review marked, reasons required only for non-passing outcomes) and gained an unsupported-outcome case. | `tests/Unit/QcReviewPolicyTest.php` |
 | 15 | **S-6** `QcReviewPolicy::evaluate()` took a flag nothing read | Removed the unused `$otherReviewerAvailable` parameter and the `StaffRepository::hasOtherActiveReviewer()` call made only to feed it. `StaffRepository::hasOtherActiveReviewer()` itself is now uncalled and left in place (harmless query helper). | `src/Domain/Policies/QcReviewPolicy.php`, `src/Services/ListingOpsService.php` |
 | 16 | **U-1, U-2, U-3** documentation asserted behaviour that does not exist | The audit gained a dated status correction, the transition plan an "As built" note naming the four real migrations, and the README now describes the brokerage catalogue. No historical claim was silently rewritten. | `docs/V1_COMPLETION_AUDIT_2026-10-15.md`, `docs/LISTING_PLATFORM_TRANSITION_PLAN.md`, `README.md` |
+| 17 | **S-26 (new, CRITICAL)** the public listing SELECT was a syntax error | The `%CATEGORY_IMAGE%` token in `BASE_PUBLIC_SELECT` had no trailing comma, so both substitutions produced `… AS primary_category_image` immediately followed by `c.listing_profile`, and `prepare()` failed for every query built on it. Restored the comma. Added `BranchQueryTest`, which prepares and runs the real statement against the committed fixture and pins the token's comma in the source. | `src/Repositories/BranchRepository.php`, `tests/Unit/BranchQueryTest.php` |
+| 18 | — no defect: the performance items needed numbers first | Added two read-only benches that read the listing SQL out of `BranchRepository` itself: `tools/perf/query_bench.mjs` (SQLite-in-WASM, no PHP runtime required) and `tools/perf/query_bench.php` (the configured database, i.e. MySQL on the host). | `tools/perf/query_bench.mjs`, `tools/perf/query_bench.php`, `docs/PERF_MEASUREMENT_2026-12-01.md` |
+| 19 | **S-9, S-10, S-15** measured; only one of the three survives contact with the numbers | S-9 (schema probe) 0.024 ms once per request — leave it. S-15 (staff scan) 0.022 ms — not a performance problem. S-10 (correlated cover subquery) 4.63 ms of a 6.38 ms page at 5 000 branches, 3.6× the query without it, and its `OR` across two columns plus computed-key `ORDER BY` defeat a single index — real, but it must be confirmed on MySQL with the PHP bench before the SQL is rewritten. | `docs/PERF_MEASUREMENT_2026-12-01.md` |
 
-**Still open:** S-2 (schema truth is still maintained twice — `schema_v1_mysql.sql` and the migrations), S-3, S-4, S-5, S-7, S-9 … S-16 (measure before touching the performance items), U-4 (the audit remains historical by design), and the operator action in §S-23 (rotate every active staff credential).
+**Still open:** S-2 (schema truth is still maintained twice — `schema_v1_mysql.sql` and the migrations), S-3, S-4, S-5, S-7, S-11 … S-14 and S-16 (S-9, S-15 measured as negligible; S-10 measured as real in SQLite and awaiting the MySQL run before any rewrite — see `docs/PERF_MEASUREMENT_2026-12-01.md`), U-4 (the audit remains historical by design), and the operator action in §S-23 (rotate every active staff credential).
 
