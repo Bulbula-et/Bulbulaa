@@ -36,7 +36,8 @@ final class AuthController
 
         $returnTo     = (string) $request->query('return_to', '/account');
         $pendingEmail = Session::get('otp_pending_email');
-        $devOtp       = Session::get('otp_dev_preview');
+        // A stashed code is only shown while the host is genuinely in preview mode.
+        $devOtp       = Config::previewFeaturesEnabled() ? Session::get('otp_dev_preview') : null;
 
         $html = View::render('customer/login', [
             'pageTitle'    => 'Sign In to Bulbula Brokers',
@@ -172,7 +173,8 @@ final class AuthController
         return Response::html(View::render('customer/forgot-password', [
             'pageTitle' => 'Recover Your Password — Bulbula Brokers', 'canonicalUrl' => '/auth/forgot-password',
             'request' => $request, 'customer' => null,
-            'pendingEmail' => Session::get('password_reset_email'), 'devOtp' => Session::get('password_reset_dev_preview'),
+            'pendingEmail' => Session::get('password_reset_email'),
+            'devOtp' => Config::previewFeaturesEnabled() ? Session::get('password_reset_dev_preview') : null,
             'resetVerified' => (int) Session::get('password_reset_customer_id', 0) > 0,
         ]));
     }

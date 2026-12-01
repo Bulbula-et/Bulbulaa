@@ -96,6 +96,22 @@ if ($env === 'production') {
     check('production debug off', !$debug, $debug ? 'app.debug must be false in production' : '');
 }
 
+// A public address served with a development profile means preview features are
+// live: one-time sign-in codes are printed on screen and debug detail is exposed.
+$publicHost = strtolower((string) parse_url((string) \Bulbula\Core\Config::get('app.url', ''), PHP_URL_HOST));
+$localHosts = ['', 'localhost', '127.0.0.1', '::1', '[::1]'];
+$isLocalHost = in_array($publicHost, $localHosts, true)
+    || str_ends_with($publicHost, '.test')
+    || str_ends_with($publicHost, '.local')
+    || preg_match('/^10\.|^192\.168\.|^172\.(1[6-9]|2[0-9]|3[01])\./', $publicHost) === 1;
+if ($env !== 'production' && !$isLocalHost) {
+    check('deployment profile', false,
+        'app.env is "' . $env . '" while app.url is ' . $publicHost . ' — the public site would run with preview features '
+        . '(verification codes on screen). Set BULBULA_APP_ENV=production.', true);
+} else {
+    check('deployment profile', true, $env);
+}
+
 /* 4. Database -------------------------------------------------------------- */
 $pdo = null;
 try {
