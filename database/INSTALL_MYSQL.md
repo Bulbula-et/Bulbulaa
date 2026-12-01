@@ -191,6 +191,7 @@ database failures also carry `exception.sqlstate` and `exception.driver_code`:
 | 1049 | Unknown database — `database.database` does not exist |
 | 1146 | Table doesn't exist — schema not imported into *this* database |
 | 1054 | Unknown column — the table exists but is the old prototype shape |
+| 1064 | Syntax error — the deployed PHP file is not the one that was tested (see §8.1) |
 | 2002 | Cannot connect — wrong host (use `localhost` on cPanel) |
 
 **Run the health check** (cPanel → Terminal, or any shell in the web root):
@@ -201,8 +202,35 @@ php tools/healthcheck.php
 
 It reports PASS/FAIL for: PHP version and extensions, `vendor/`, Monolog/PHPMailer/Google
 client, `env.local.json`, production-config guard, the database connection, all 26
-application tables, the listing columns this code expects, staff accounts, and writable
-`storage/*` directories. It never prints credentials. Exit code 0 means “the app can serve”.
+application tables, the listing columns this code expects, **whether the public listing
+query actually executes**, staff accounts, and writable `storage/*` directories. It never
+prints credentials. Exit code 0 means “the app can serve”.
+
+### 8.1 When the page appears but the health check is green
+
+The health check inspects the deployment; it does not render a page. If it passes and the
+browser still shows “Something went wrong”, reproduce the request:
+
+```bash
+php tools/smoke_public.php
+```
+
+It runs the real public read paths (taxonomy, areas, home listings, search, autocomplete,
+branch profile, sitemap) and stops on the first failure with the exception class, message,
+`file:line`, `SQLSTATE`, the MySQL driver code and the failing SQL::
+
+```
+FAIL home listings, 9 rows (the listing SELECT)
+       PDOException: SQLSTATE[42000]: Syntax error or access violation: 1064 …
+       at …/src/Repositories/BranchRepository.php:…
+       SQLSTATE 42000, driver code 1064
+       -> syntax error — this file is not the one that was tested; check the deployment
+```
+
+`1064` on the listing query means the deployed `BranchRepository.php` is older than
+`main` — the `%CATEGORY_IMAGE%` token lost its comma between commits and turned the public
+SELECT into a syntax error. `git pull` (commit `3cd5783` or later), then flush through the
+browser with `/__flush=<app.cache_refresh_token>` so OPcache drops the old bytecode.
 
 | Log shows | Meaning | Fix |
 | --- | --- | --- |
@@ -320,3 +348,66 @@ Every run writes a `STAFF_ACCOUNT_CREATED` / `STAFF_PASSWORD_RESET` row to `audi
 (`actor_type = SYSTEM`), and never prints the password. Once you are signed in, further
 accounts, suspensions, password resets and 2FA recovery are all handled inside
 `/staff/users`.
+
+---
+
+## 11. Creating the administrator from SQL (no shell access)
+
+`tools/create_staff.php` is the preferred path. On a host without a shell — or when you
+only have phpMyAdmin — insert the row directly. The table is `staff_users`; there is no
+separate role table, and `ADMINISTRATOR` **is** the super-admin role.
+
+**Step 1 — generate a bcrypt hash.** PHP's `password_verify()` reads bcrypt (`$2a$`/`$2y$`)
+and Argon2id, nothing else. Never store a plain password and never reuse the pilot
+passwords: the production guard refuses to serve the site while any active staff account
+still uses `password` or `BulbulaStaff2026!`.
+
+```bash
+php -r "echo password_hash('PASTE-YOUR-PASSWORD', PASSWORD_BCRYPT, ['cost' => 12]), PHP_EOL;"
+```
+
+That prints something like `$2a$12$X6MTz…` (60 characters, starting `$2a$12$`).
+
+**Step 2 — insert the account** (phpMyAdmin → SQL). Replace the two placeholders; the
+password must be at least 12 characters.
+
+```sql
+INSERT INTO staff_users (email, full_name, role, password_hash, totp_secret_enc, totp_enabled, is_active)
+VALUES (
+    'owner@yourdomain.com',
+    'Owner',
+    'ADMINISTRATOR',
+    '$2a$12$REPLACE_WITH_THE_HASH_FROM_STEP_1',
+    NULL,
+    0,
+    1
+)
+ON DUPLICATE KEY UPDATE
+    full_name       = VALUES(full_name),
+    role            = 'ADMINISTRATOR',
+    password_hash   = VALUES(password_hash),
+    totp_secret_enc = NULL,
+    totp_enabled    = 0,
+    is_active       = 1;
+```
+
+The `ON DUPLICATE KEY UPDATE` makes it safe to re-run: if the email already exists, it
+resets that account's password and re-enables it instead of failing on the unique key.
+
+**Step 3 — sign in.** `/staff/login` with that email and password. Gate D-45 requires
+two-factor authentication: the console shows a QR code and enrols the account the first
+time you enter a 6-digit code. Keep the authenticator entry — losing it needs a database
+reset (`totp_enabled = 0, totp_secret_enc = NULL`, then sign in again).
+
+**Step 4 — confirm it took.**
+
+```sql
+SELECT id, email, role, is_active, totp_enabled, created_at FROM staff_users ORDER BY id;
+```
+
+Then `php tools/healthcheck.php` — the production guard needs at least one active
+`ADMINISTRATOR`.
+
+**Never commit a working hash.** A bcrypt hash of a known password in the repository is a
+backdoor (this project has already removed one, S-23): the hash belongs in the database,
+not in `database/`, `config/` or a patch file.
