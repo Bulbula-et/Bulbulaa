@@ -56,12 +56,15 @@ echo "  [PASS] DB: {$branchCount} published branches, {$catCount} categories, {$
 echo "=== 3. Live HTTP Route & API Verification ===\n";
 $base = getenv('BULBULA_BASE_URL') ?: 'http://127.0.0.1:8080';
 $routes = [
-    '/', '/search', '/search?q=coffee', '/api/v1/autocomplete?q=birhan',
-    '/categories', '/c/health-medical', '/areas', '/a/bulbula-93-mazoria',
-    '/a/bulbula-93-mazoria/clinics-medical-centers', '/nearby?lat=8.9538&lng=38.7892&radius=3500',
-    '/b/birhan-medium-clinic/bole-bulbula-main', '/b/adey-specialty-coffee/bulbula-roastery-lounge',
-    '/b/kalehiwot-pharmacy/bulbula-mariam-branch', '/b/zemen-fresh-supermarket',
-    '/b/zemen-fresh-supermarket/bulbula-main-mart', '/b/zemen-fresh-supermarket/93-mazoria-express',
+    '/', '/search', '/search?q=apartment', '/api/v1/autocomplete?q=apartment',
+    '/categories', '/c/apartments-for-rent', '/areas', '/a/bulbula-93-mazoria',
+    '/a/bulbula-93-mazoria/apartments-for-rent', '/nearby?lat=8.9538&lng=38.7892&radius=3500',
+    '/b/bulbula-homes-properties',
+    '/b/bulbula-homes-properties/3-bed-apartment-bulbula',
+    '/b/sheger-auto-gallery/toyota-vitz-2015',
+    '/b/abay-land-realty/residential-plot-500sqm',
+    '/b/bulbula-homes-properties/5-bed-villa-bulbula',
+    '/b/bulbula-homes-properties/shop-for-rent-mazoria',
     '/auth/login', '/staff/login', '/about', '/policies/editorial', '/policies/verification',
     '/policies/sponsored', '/policies/privacy', '/policies/terms', '/sitemap.xml',
     '/staff', '/staff/listings', '/staff/verification', '/staff/taxonomy', '/staff/locations',
