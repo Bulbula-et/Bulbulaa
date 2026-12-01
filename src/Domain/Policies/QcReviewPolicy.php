@@ -6,7 +6,7 @@ namespace Bulbula\Domain\Policies;
 final class QcReviewPolicy
 {
     /** @return array{allowed:bool,error?:string,checklist:array<string,bool|int>} */
-    public static function evaluate(string $outcome, array $checklist, string $notes, int $preparerId, int $reviewerId, bool $otherReviewerAvailable): array
+    public static function evaluate(string $outcome, array $checklist, string $notes, int $preparerId, int $reviewerId): array
     {
         $outcome = strtoupper(trim($outcome));
         if (!in_array($outcome, ['PASSED','RETURNED_FOR_FIXES','REJECTED'], true)) return ['allowed'=>false,'error'=>'Select a supported QC outcome.','checklist'=>[]];

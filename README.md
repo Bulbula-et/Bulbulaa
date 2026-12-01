@@ -1,6 +1,6 @@
-# Bulbula.et V1 — Bole Bulbula Local Business Discovery SaaS
+# Bulbula Brokers — the Bole Bulbula listing catalogue
 
-Company-operated, verified local business and service discovery platform for **Bole Bulbula, Addis Ababa** (serving both **Web** and **Telegram Mini App** surfaces from a single unified responsive codebase, plus a Web-only **Internal Staff Operations Console**).
+Company-operated brokerage catalogue for **Bole Bulbula, Addis Ababa**: the team records each property, vehicle or business listing, verifies the authority to list it, photographs it and publishes it with a price, an offer type and an availability state. Serves both **Web** and **Telegram Mini App** surfaces from a single unified responsive codebase, plus a Web-only **Internal Staff Operations Console**.
 
 ## Architecture & Tech Stack
 - **Backend:** Plain PHP 8.2+ (PSR-4 custom autoloader, zero heavy frameworks, shared-hosting / cPanel ready).
