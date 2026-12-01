@@ -100,7 +100,27 @@ Create `config/env.local.json` on the server (never committed) and override only
 
 `database.driver` must be `mysql`; the SQLite fallback is only for the local preview.
 
-## 5. Record migration state (optional, needs CLI)
+## 5. Upgrading a host that has no shell access (phpMyAdmin)
+
+`database/migrations/*.php` cannot be imported, and a host without SSH has no way to run
+them. `database/patches/` holds the SQL equivalents. Apply them **in filename order**, once,
+in phpMyAdmin → **SQL** (or **Import**):
+
+| Order | Patch | Adds |
+|---|---|---|
+| 1 | `2026_11_29_listing_catalogue.sql` | `categories.listing_profile`, the 17 listing columns on `branches` (offer type, price, item attributes), 2 indexes |
+| 2 | `2026_11_29_listing_availability.sql` | `branches.availability_status` and the closure record, 1 index |
+| 3 | `2026_11_29_listing_status_history.sql` | the `listing_status_history` table |
+| 4 | `2026_11_29_category_image.sql` | `categories.image_path` |
+
+Every patch asks `information_schema` before it changes anything, so re-running one is
+harmless, and running `php database/migrate.php migrate` later still works: the migrations
+check the same things and then record themselves in `schema_migrations`.
+
+If a page still fails after importing, run `php tools/healthcheck.php` (CLI) or open
+`/staff` and read the schema notice; both compare the applied migration set with the files.
+
+## 6. Record migration state (optional, needs CLI)
 
 Only if you have SSH/Terminal and `vendor/` present:
 
@@ -114,7 +134,7 @@ so running them after importing the schema is safe and simply records the versio
 `schema_migrations`. The running site does **not** read that table, so skipping this step
 does not break anything.
 
-## 6. Verify
+## 7. Verify
 
 Run in phpMyAdmin → **SQL**:
 
@@ -149,7 +169,7 @@ checked against the schema's enumerations before this file was added.
 
 ---
 
-## 7. “Something went wrong” (Service unavailable page)
+## 8. “Something went wrong” (Service unavailable page)
 
 That page comes from the application's own error handler (`src/Core/ErrorHandler.php`), so
 PHP is running and the app booted — something failed afterwards. It always prints a request
@@ -201,7 +221,7 @@ off, debug on, or `database.driver` not `mysql`). The health check lists the exa
 
 ---
 
-## 8. Upgrading an existing V1 database to the listings release
+## 9. Upgrading an existing V1 database to the listings release
 
 Symptom (from `php tools/healthcheck.php`): the base tables exist and hold data, but
 
@@ -269,7 +289,7 @@ migration only verifies that the core tables exist — it never drops anything.
 
 ---
 
-## 9. Creating the staff administrator
+## 10. Creating the staff administrator
 
 Until an administrator exists, nobody can open `/staff/users`. Use the CLI:
 

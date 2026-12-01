@@ -51,7 +51,9 @@
           const actionType = el.getAttribute('data-branch-action');
           const campaignId = el.getAttribute('data-campaign-id') || '';
           if (!endpoint || !actionType) return;
-          const body = new URLSearchParams({ action_type: actionType, campaign_id: campaignId });
+          // Analytics is a state-changing POST, so it carries the page's token.
+          const csrf = (document.body && document.body.dataset.telegramAuthCsrf) || '';
+          const body = new URLSearchParams({ action_type: actionType, campaign_id: campaignId, _csrf: csrf });
           if (navigator.sendBeacon) navigator.sendBeacon(endpoint, body);
           else fetch(endpoint, { method: 'POST', body, keepalive: true }).catch(() => {});
         });

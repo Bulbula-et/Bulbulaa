@@ -5,6 +5,7 @@ namespace Bulbula\Services;
 
 use Bulbula\Core\Cache;
 use Bulbula\Core\Database;
+use Bulbula\Core\Logger;
 use Bulbula\Repositories\AreaRepository;
 use Bulbula\Repositories\TaxonomyRepository;
 use Throwable;
@@ -119,7 +120,7 @@ final class ReferenceDataService
             if ($assigned > 0) {
                 return ['ok' => false, 'error' => $assigned . ' listing' . ($assigned === 1 ? '' : 's') . ' still use this category. Move them to another category first.'];
             }
-            $campaigns = (int) Database::fetchOne('SELECT COUNT(*) AS n FROM campaigns WHERE target_category_id=:id', [':id' => $id])['n'];
+            $campaigns = (int) Database::fetchOne('SELECT COUNT(*) AS n FROM sponsorship_campaigns WHERE target_category_id=:id', [':id' => $id])['n'];
             if ($campaigns > 0) {
                 return ['ok' => false, 'error' => $campaigns . ' sponsored campaign' . ($campaigns === 1 ? '' : 's') . ' target this category. Retarget or end them first.'];
             }
@@ -134,7 +135,8 @@ final class ReferenceDataService
             if ($pdo !== null && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            return ['ok' => false, 'error' => 'Category delete was rejected: ' . $e->getMessage()];
+            Logger::error('Category delete failed', ['category_id' => $id, 'exception' => $e::class, 'message' => $e->getMessage()]);
+            return ['ok' => false, 'error' => 'The category could not be deleted. Nothing was changed.'];
         }
 
         Cache::invalidateTags(['categories', 'branches']);
@@ -164,8 +166,18 @@ final class ReferenceDataService
         $items=[];$seen=[];foreach(preg_split('/[\r\n,]+/u',$raw)?:[] as $line){$line=trim($line);if($line==='')continue;$lang='en';if(preg_match('/^(en|am|translit):(.*)$/u',$line,$m)){$lang=$m[1];$line=trim($m[2]);}if($line===''||mb_strlen($line)>120)return ['error'=>'Aliases must contain 1–120 characters.'];$key=mb_strtolower($line);if(isset($seen[$key]))continue;$seen[$key]=true;$items[]=['term'=>$line,'lang'=>$lang];}
         if(count($items)>20)return ['error'=>'Use no more than 20 aliases per reference item.'];return ['items'=>$items];
     }
+    /**
+     * Both identifiers are fixed by the caller's whitelist, never by input: the
+     * SQL text is chosen from a closed map instead of interpolated.
+     */
     private function aliasesAvailable(string $table,string $column,array $aliases,int $id): bool
     {
-        foreach($aliases as $alias){$row=Database::fetchOne("SELECT {$column} AS owner FROM {$table} WHERE LOWER(alias_term)=LOWER(:term) LIMIT 1",[':term'=>$alias['term']]);if($row!==null&&(int)$row['owner']!==$id)return false;}return true;
+        $sql = match ($table.'.'.$column) {
+            'category_aliases.category_id' => 'SELECT category_id AS owner FROM category_aliases WHERE LOWER(alias_term) = LOWER(:term) LIMIT 1',
+            'area_aliases.area_id'         => 'SELECT area_id AS owner FROM area_aliases WHERE LOWER(alias_term) = LOWER(:term) LIMIT 1',
+            default                        => null,
+        };
+        if ($sql === null) return false;
+        foreach($aliases as $alias){$row=Database::fetchOne($sql,[':term'=>$alias['term']]);if($row!==null&&(int)$row['owner']!==$id)return false;}return true;
     }
 }

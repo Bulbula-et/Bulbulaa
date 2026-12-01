@@ -14,6 +14,10 @@ $gateDescriptions=[
   'D_40_LAUNCH_AREA_BOUNDARY'=>'Restricts publication to the approved launch geography.',
   'D_45_STAFF_2FA_REQUIRED'=>'Requires authenticator protection for Staff access.',
 ];
+// Gates the application actually reads. The others are kept as launch sign-off
+// records only; saying so here prevents the console from promising an effect it
+// does not have.
+$gateEnforced=['D_39_PAID_CAMPAIGNS_ENABLED'=>true,'D_45_STAFF_2FA_REQUIRED'=>true];
 $dailyActivity=$summary['daily_activity']??[];
 $overviewTrend=[
   'type'=>'line',
@@ -64,7 +68,7 @@ $workloadChart=[
         <div class="b-gate-row">
           <i class="b-gate-row__state <?= !empty($gate['is_enabled'])?'is-on':'' ?>"></i>
           <?php $gateKey=(string)$gate['gate_key']; ?>
-          <div class="b-gate-row__info"><strong><?= View::e($gateLabels[$gateKey]??ucwords(strtolower(str_replace('_',' ',(string)preg_replace('/^[A-Z]_[0-9]+_/','',$gateKey))))) ?></strong><span><?= View::e($gateDescriptions[$gateKey]??'Administrator-managed platform readiness control.') ?></span></div>
+          <div class="b-gate-row__info"><strong><?= View::e($gateLabels[$gateKey]??ucwords(strtolower(str_replace('_',' ',(string)preg_replace('/^[A-Z]_[0-9]+_/','',$gateKey))))) ?></strong><span><?= View::e(($gateDescriptions[$gateKey]??'Administrator-managed platform readiness control.') . (empty($gateEnforced[$gateKey]) ? ' Recorded for launch sign-off only — no runtime effect.' : '')) ?></span></div>
           <span class="b-badge <?= !empty($gate['is_enabled'])?'b-badge--verified':'b-badge--orange' ?>"><?= !empty($gate['is_enabled'])?'Enabled':'Pending' ?></span>
           <form action="/staff/gates/toggle" method="POST"><?= View::csrfField() ?><input type="hidden" name="gate_key" value="<?= View::e($gate['gate_key']) ?>"><input type="hidden" name="new_state" value="<?= !empty($gate['is_enabled'])?'0':'1' ?>"><button type="submit" class="b-btn b-btn--outline b-btn--sm b-gate-toggle"><?= !empty($gate['is_enabled'])?'Disable':'Enable' ?></button></form>
         </div>

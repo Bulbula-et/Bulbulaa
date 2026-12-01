@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Bulbula\Controllers\Staff;
 
 use Bulbula\Core\Cache;
+use Bulbula\Core\Config;
 use Bulbula\Core\Csrf;
 use Bulbula\Core\LiveReload;
 use Bulbula\Core\Logger;
@@ -138,6 +139,22 @@ final class DashboardController
         $newState = (string) $request->input('new_state', '0') === '1';
         $staff    = $this->staffAuth->currentStaff();
         $staffId  = (int) ($staff['id'] ?? 1);
+
+        // Only the gates that exist in the register can be toggled; anything else
+        // would be an UPDATE against no row, i.e. a silent no-op with an audit entry.
+        $knownGates = ['D_31_OPERATIONAL_PILOT', 'D_39_PAID_CAMPAIGNS_ENABLED', 'D_40_LAUNCH_AREA_BOUNDARY', 'D_45_STAFF_2FA_REQUIRED'];
+        if (!in_array($gateKey, $knownGates, true)) {
+            Session::flash('error', 'Unknown Readiness Gate; nothing was changed.');
+            return Response::redirect('/staff');
+        }
+
+        // Disabling this gate in production would make the deployment guard take
+        // the public site offline on the next request, so it is refused here
+        // rather than leaving the console unable to sign anyone in.
+        if ($gateKey === 'D_45_STAFF_2FA_REQUIRED' && !$newState && (string) Config::get('app.env', 'development') === 'production') {
+            Session::flash('error', 'Staff two-factor cannot be disabled while the site runs in production.');
+            return Response::redirect('/staff');
+        }
 
         if ($gateKey !== '') {
             $this->gateRepo->setGateState($gateKey, $newState, $staffId);

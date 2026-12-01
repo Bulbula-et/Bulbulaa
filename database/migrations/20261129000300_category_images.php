@@ -36,4 +36,10 @@ return new class implements Migration {
         }
         $pdo->exec('ALTER TABLE categories ADD COLUMN image_path TEXT NULL');
     }
+
+    public function down(PDO $pdo, string $driver): void
+    {
+        // The cover image is operator-selected content, so a rollback keeps the
+        // column and its values, exactly like the other recordings in this batch.
+    }
 };

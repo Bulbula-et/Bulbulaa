@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Bulbula\Controllers\Customer;
 
+use Bulbula\Core\Config;
 use Bulbula\Core\Csrf;
 use Bulbula\Core\Request;
 use Bulbula\Core\Response;
@@ -41,6 +42,8 @@ final class ProfileController
             foreach (['email_change_new_email','email_change_stage','email_change_requested_at','email_change_dev_preview'] as $key) Session::forget($key);
         }
 
+        // Preview codes are only surfaced while the host is genuinely in preview mode.
+        $preview = Config::previewFeaturesEnabled();
         $html = View::render('customer/profile', [
             'pageTitle'    => 'My Bulbula Identity & Controls — Bulbula Brokers',
             'canonicalUrl' => '/account',
@@ -48,16 +51,16 @@ final class ProfileController
             'customer'     => $customer,
             'savedItems'   => $saved,
             'myReviews'    => $reviews,
-            'emailVerificationDevPreview' => Session::get('email_verification_dev_preview'),
+            'emailVerificationDevPreview' => $preview ? Session::get('email_verification_dev_preview') : null,
             'sessionMetadata' => Session::metadata(),
             'telegramLinked' => (new \Bulbula\Repositories\CustomerTelegramLinkRepository())->isLinked((int)$customer['id']),
             'securityEvents' => $this->auditService->listCustomerSecurityEvents((int) $customer['id']),
             'activeSessions' => (new \Bulbula\Services\AccountSessionService())->list('CUSTOMER', (int) $customer['id']),
             'pendingSensitiveAction' => Session::get('sensitive_action_type'),
-            'sensitiveActionDevPreview' => Session::get('sensitive_action_dev_preview'),
+            'sensitiveActionDevPreview' => $preview ? Session::get('sensitive_action_dev_preview') : null,
             'emailChangeStage' => Session::get('email_change_stage'),
             'emailChangeNewEmail' => Session::get('email_change_new_email'),
-            'emailChangeDevPreview' => Session::get('email_change_dev_preview'),
+            'emailChangeDevPreview' => $preview ? Session::get('email_change_dev_preview') : null,
         ]);
 
         return Response::html($html);

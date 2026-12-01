@@ -46,6 +46,12 @@ final class Config
         'BULBULA_MAIL_PASSWORD'          => 'mail.password',
         'BULBULA_MAIL_FROM_EMAIL'        => 'mail.from_email',
         'BULBULA_MAIL_FROM_NAME'         => 'mail.from_name',
+        // Gate register fallbacks: used when the `system_gates` table cannot be
+        // read (for example on a database that is a migration behind).
+        'BULBULA_GATE_D31_PILOT'         => 'gates.D_31_OPERATIONAL_PILOT',
+        'BULBULA_GATE_D39_PAID_CAMPAIGNS' => 'gates.D_39_PAID_CAMPAIGNS_ENABLED',
+        'BULBULA_GATE_D40_LAUNCH_AREA'   => 'gates.D_40_LAUNCH_AREA_BOUNDARY',
+        'BULBULA_GATE_D45_STAFF_2FA'     => 'gates.D_45_STAFF_2FA_REQUIRED',
     ];
 
     public static function load(string $jsonFilePath): void
@@ -79,7 +85,8 @@ final class Config
 
     private static function castEnvironmentValue(string $key, string $value): mixed
     {
-        if (in_array($key, ['app.debug', 'app.preview_features', 'security.require_staff_login'], true)) {
+        if (in_array($key, ['app.debug', 'app.preview_features', 'security.require_staff_login'], true)
+            || str_starts_with($key, 'gates.')) {
             return filter_var($value, FILTER_VALIDATE_BOOL);
         }
         if (in_array($key, ['database.port', 'mail.port', 'security.staff_session_idle_seconds', 'security.staff_session_absolute_seconds', 'security.customer_session_idle_seconds', 'security.customer_session_absolute_seconds'], true)) {
@@ -133,9 +140,9 @@ final class Config
         if (!(bool) self::get('security.require_staff_login', false)) {
             $problems[] = 'Production requires strict Staff Console authentication.';
         }
-        if (!(bool) self::get('gates.D_45_STAFF_2FA_REQUIRED', true)) {
-            $problems[] = 'Production requires Staff two-factor enrollment.';
-        }
+        // The D-45 gate is deliberately not checked here: it lives in the gate
+        // register and is verified against the live database by ProductionGuard,
+        // which is the same source StaffAuthService enforces at sign-in.
         if ((bool) self::get('app.debug', false)) {
             $problems[] = 'Production debug mode must be disabled.';
         }

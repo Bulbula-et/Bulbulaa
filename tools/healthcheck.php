@@ -96,6 +96,22 @@ if ($env === 'production') {
     check('production debug off', !$debug, $debug ? 'app.debug must be false in production' : '');
 }
 
+// A public address served with a development profile means preview features are
+// live: one-time sign-in codes are printed on screen and debug detail is exposed.
+$publicHost = strtolower((string) parse_url((string) \Bulbula\Core\Config::get('app.url', ''), PHP_URL_HOST));
+$localHosts = ['', 'localhost', '127.0.0.1', '::1', '[::1]'];
+$isLocalHost = in_array($publicHost, $localHosts, true)
+    || str_ends_with($publicHost, '.test')
+    || str_ends_with($publicHost, '.local')
+    || preg_match('/^10\.|^192\.168\.|^172\.(1[6-9]|2[0-9]|3[01])\./', $publicHost) === 1;
+if ($env !== 'production' && !$isLocalHost) {
+    check('deployment profile', false,
+        'app.env is "' . $env . '" while app.url is ' . $publicHost . ' — the public site would run with preview features '
+        . '(verification codes on screen). Set BULBULA_APP_ENV=production.', true);
+} else {
+    check('deployment profile', true, $env);
+}
+
 /* 4. Database -------------------------------------------------------------- */
 $pdo = null;
 try {
@@ -126,6 +142,27 @@ if ($pdo !== null) {
     $missing = array_values(array_diff($requiredTables, $present));
     check('all ' . count($requiredTables) . ' application tables', $missing === [],
         $missing === [] ? count($present) . ' tables found' : 'missing: ' . implode(', ', $missing));
+
+    // Schema truth: the applied set is compared with the shipped files. This is
+    // the check that would have caught the unloadable category-image migration,
+    // and it is why a deployed code change can no longer outrun the schema
+    // silently.
+    try {
+        $runner = new \Bulbula\Database\MigrationRunner($pdo);
+        $rows = $runner->status();
+        $pending = array_values(array_filter($rows, static fn (array $row): bool => $row['status'] !== 'APPLIED'));
+        check('all ' . count($rows) . ' migrations applied', $pending === [],
+            $pending === [] ? 'schema is current' : 'not applied: ' . implode(', ', array_column($pending, 'version')));
+    } catch (Throwable $e) {
+        check('migration set loads', false, $e::class . ': ' . substr($e->getMessage(), 0, 160));
+    }
+
+    // The live guard needs the database (staff credentials and the D-45 gate),
+    // so it can only run here, after the connection is proven.
+    if ($env === 'production') {
+        $guardProblems = \Bulbula\Core\ProductionGuard::problems();
+        check('production guard', $guardProblems === [], implode(' | ', $guardProblems));
+    }
 
     foreach ([
         ['categories', 'listing_profile'],
