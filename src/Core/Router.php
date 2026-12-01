@@ -55,13 +55,17 @@ final class Router
 
                 $fqcn = 'Bulbula\\Controllers\\' . $controllerClass;
 
+                // Wiring mistakes are logged, never printed: the class and action
+                // names are an internal map of the application.
                 if (!class_exists($fqcn)) {
-                    return Response::html('Controller not found: ' . htmlspecialchars($fqcn), 500);
+                    Logger::error('Route controller missing', ['controller' => $fqcn, 'path' => $path]);
+                    return self::serverError();
                 }
 
                 $controller = new $fqcn();
                 if (!method_exists($controller, $action)) {
-                    return Response::html('Action not found: ' . htmlspecialchars($action), 500);
+                    Logger::error('Route action missing', ['controller' => $fqcn, 'action' => $action, 'path' => $path]);
+                    return self::serverError();
                 }
 
                 return $controller->{$action}($request);
@@ -72,9 +76,17 @@ final class Router
             View::renderStandaloneError(
                 404,
                 'Page Not Found',
-                'The page or branch listing you requested could not be found in the Bulbula Brokers directory.'
+                'The page or listing you requested could not be found in the Bulbula Brokers catalogue.'
             ),
             404
+        );
+    }
+
+    private static function serverError(): Response
+    {
+        return Response::html(
+            View::renderStandaloneError(500, 'Something went wrong', 'We could not open this page. Please try again; the reference in the response header identifies this request.'),
+            500
         );
     }
 }

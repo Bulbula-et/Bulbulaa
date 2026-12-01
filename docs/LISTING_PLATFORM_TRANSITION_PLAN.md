@@ -113,6 +113,15 @@ This keeps the two hard invariants — *authority evidence is required* and *QC 
 
 New migration files under `database/migrations/` (existing files are **never** edited — their checksums are enforced by `MigrationRunner`). Each migration must be driver-aware (MySQL + SQLite) like the existing ones.
 
+> **As built (2026-11-29).** The four migrations that shipped are
+> `20261129000000_listing_catalogue_foundation.php`,
+> `20261129000100_listing_availability_closure.php`,
+> `20261129000200_listing_status_history.php` and
+> `20261129000300_category_images.php`. The filenames below are the ones this plan
+> proposed and do not exist in the repository. There is no `database/expire_listings.php`:
+> listing expiry is evaluated at query time, with no cron dependency. Hosts without a shell
+> apply `database/patches/2026_11_29_*.sql` instead (see `database/INSTALL_MYSQL.md` §5).
+
 ### 4.1 `20261129000000_listing_kind_offer_price.php`
 
 > **As built:** the migration keeps its historical filename (checksum-locked), but the

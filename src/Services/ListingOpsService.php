@@ -12,7 +12,6 @@ use Bulbula\Repositories\BusinessRepository;
 use Bulbula\Repositories\ListingHistoryRepository;
 use Bulbula\Repositories\MediaRepository;
 use Bulbula\Repositories\PermissionRepository;
-use Bulbula\Repositories\StaffRepository;
 use Throwable;
 
 /**
@@ -25,7 +24,6 @@ final class ListingOpsService
         private readonly BusinessRepository $businessRepo = new BusinessRepository(),
         private readonly BranchRepository $branchRepo = new BranchRepository(),
         private readonly PermissionRepository $permissionRepo = new PermissionRepository(),
-        private readonly StaffRepository $staffRepo = new StaffRepository(),
         private readonly MediaRepository $mediaRepo = new MediaRepository(),
         private readonly ListingHistoryRepository $history = new ListingHistoryRepository(),
         private readonly AuditService $auditService = new AuditService()
@@ -47,7 +45,7 @@ final class ListingOpsService
         $notes = trim((string)$notes);
         $preparerId = $this->branchRepo->preparerStaffId($branchId);
         if ($preparerId === null) return ['ok'=>false, 'errors'=>['Listing preparation attribution is missing.']];
-        $reviewPolicy = QcReviewPolicy::evaluate($outcome, $checklist, $notes, $preparerId, $reviewerStaffId, $this->staffRepo->hasOtherActiveReviewer($reviewerStaffId));
+        $reviewPolicy = QcReviewPolicy::evaluate($outcome, $checklist, $notes, $preparerId, $reviewerStaffId);
         if (!$reviewPolicy['allowed']) return ['ok'=>false, 'errors'=>[(string)$reviewPolicy['error']]];
         $confirmed = $reviewPolicy['checklist'];
         $selfReview = !empty($confirmed['self_review_fallback']);

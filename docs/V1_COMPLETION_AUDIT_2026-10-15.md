@@ -5,6 +5,8 @@
 **Audited code:** `main` at `dec3207`
 **Method:** specification-to-route, controller, service, repository, schema, view, JavaScript, test, deployment, and production-smoke comparison.
 
+> **Status correction (2026-12-01).** This audit predates the listings marketplace conversion and is a historical record, not current status. Two statements in it no longer hold: independent QC review is **no longer enforced** (`QcReviewPolicy::evaluate()` permits self-review and records it as `self_review_fallback`), and the product is a broker listing catalogue rather than a business directory. The current picture, with evidence, is `docs/SYSTEM_ARCHAEOLOGY_2026-11-30.md`.
+
 ## Executive result
 
 | Classification | Count | Meaning |

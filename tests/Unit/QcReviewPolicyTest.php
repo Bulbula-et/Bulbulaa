@@ -10,36 +10,46 @@ final class QcReviewPolicyTest extends TestCase
 
     public function testIndependentReviewerCanPassOnlyWithCompleteChecklist(): void
     {
-        self::assertTrue(QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 11, true)['allowed']);
+        self::assertTrue(QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 11)['allowed']);
         $incomplete = $this->complete;
         $incomplete['coordinates_checked'] = false;
-        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11, true)['allowed']);
+        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11)['allowed']);
     }
 
     public function testPriceAndTermsMustBeConfirmedBeforePublication(): void
     {
         $incomplete = $this->complete;
         $incomplete['price_terms_checked'] = false;
-        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11, true)['allowed']);
+        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $incomplete, '', 10, 11)['allowed']);
     }
 
-    public function testSelfReviewIsBlockedWhenAnotherReviewerExists(): void
+    public function testUnsupportedOutcomeIsRefused(): void
     {
-        $result = QcReviewPolicy::evaluate('PASSED', $this->complete, 'Prepared and reviewed by the same person.', 10, 10, true);
-        self::assertFalse($result['allowed']);
+        self::assertFalse(QcReviewPolicy::evaluate('MAYBE', $this->complete, '', 10, 11)['allowed']);
     }
 
-    public function testControlledFallbackNeedsExplanationWhenNoReviewerExists(): void
+    public function testSelfReviewIsAllowedAndRecorded(): void
     {
-        self::assertFalse(QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 10, false)['allowed']);
-        $result = QcReviewPolicy::evaluate('PASSED', $this->complete, 'Only active reviewer; all evidence was rechecked.', 10, 10, false);
+        // Bulbula Brokers owns this catalogue: the operator who recorded a listing
+        // may review and publish it, and the decision is marked as a self-review.
+        $result = QcReviewPolicy::evaluate('PASSED', $this->complete, 'Prepared and reviewed by the same person.', 10, 10);
         self::assertTrue($result['allowed']);
         self::assertTrue($result['checklist']['self_review_fallback']);
+        self::assertSame(10, $result['checklist']['preparer_staff_id']);
     }
 
-    public function testReturnedAndRejectedDecisionsNeedReason(): void
+    public function testIndependentReviewIsStillMarkedAsSuch(): void
     {
-        self::assertFalse(QcReviewPolicy::evaluate('REJECTED', [], 'short', 10, 11, true)['allowed']);
-        self::assertTrue(QcReviewPolicy::evaluate('RETURNED_FOR_FIXES', [], 'Address evidence does not match the Branch.', 10, 11, true)['allowed']);
+        $result = QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 11);
+        self::assertTrue($result['allowed']);
+        self::assertFalse($result['checklist']['self_review_fallback']);
+    }
+
+    public function testPassingNeedsNoWrittenReasonButOtherOutcomesDo(): void
+    {
+        self::assertTrue(QcReviewPolicy::evaluate('PASSED', $this->complete, '', 10, 11)['allowed']);
+        self::assertFalse(QcReviewPolicy::evaluate('REJECTED', [], '', 10, 11)['allowed']);
+        self::assertFalse(QcReviewPolicy::evaluate('RETURNED_FOR_FIXES', [], 'too short', 10, 11)['allowed']);
+        self::assertTrue(QcReviewPolicy::evaluate('RETURNED_FOR_FIXES', [], 'Address evidence does not match the Branch.', 10, 11)['allowed']);
     }
 }
