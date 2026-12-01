@@ -78,7 +78,7 @@ final class BranchRepository
             c.name_en AS primary_category_name_en,
             c.name_am AS primary_category_name_am,
             c.icon_key AS primary_category_icon,
-            %CATEGORY_IMAGE%
+            %CATEGORY_IMAGE%,
             c.listing_profile AS listing_profile,
             a.slug AS area_slug,
             a.name_en AS area_name_en,
