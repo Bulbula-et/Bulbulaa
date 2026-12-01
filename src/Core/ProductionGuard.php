@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Bulbula\Core;
 
+use Bulbula\Repositories\GateRepository;
 use PDO;
 use Throwable;
 
@@ -33,8 +34,16 @@ final class ProductionGuard
             // An active Staff account may be awaiting first enrollment or an administrator-led
             // authenticator reset. StaffAuthService requires password + verified TOTP enrollment
             // before granting a staff session; this pending state must not take the public site
-            // offline. The production configuration separately requires the D-45 MFA gate.
+            // offline.
         }
+
+        // D-45 is enforced at sign-in from the gate register, so the deployment
+        // guard reads the same source; an operator who disables it in the console
+        // cannot keep serving production without two-factor.
+        if (!(new GateRepository())->isEnabled('D_45_STAFF_2FA_REQUIRED', true)) {
+            $problems[] = 'Production requires Staff two-factor enrollment.';
+        }
+
         return $problems;
     }
 

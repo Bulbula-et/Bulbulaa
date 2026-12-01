@@ -61,8 +61,21 @@ final class ProductionGuardEnrollmentTest extends TestCase
 
     public function testProductionRejectsDisabledMandatoryStaffTwoFactorGate(): void
     {
+        Config::setRuntime('cache.enabled', false);
         Config::setRuntime('gates.D_45_STAFF_2FA_REQUIRED', false);
-        self::assertContains('Production requires Staff two-factor enrollment.', Config::productionProblems());
+        // The gate register is the source of truth (it falls back to config when the
+        // table is absent, which is the case here), so the guard reports it.
+        self::assertContains('Production requires Staff two-factor enrollment.', ProductionGuard::problems());
+    }
+
+    public function testGateRegisterRowOverridesTheConfiguredTwoFactorDefault(): void
+    {
+        Config::setRuntime('cache.enabled', false);
+        Config::setRuntime('gates.D_45_STAFF_2FA_REQUIRED', true);
+        $this->pdo->exec('CREATE TABLE system_gates (gate_key TEXT PRIMARY KEY, is_enabled INTEGER NOT NULL, updated_by_staff_id INTEGER NULL, updated_at TEXT NULL)');
+        $this->pdo->exec("INSERT INTO system_gates (gate_key, is_enabled) VALUES ('D_45_STAFF_2FA_REQUIRED', 0)");
+
+        self::assertNotContains('Production requires Staff two-factor enrollment.', ProductionGuard::problems());
     }
 
     public function testAtLeastOneActiveAdministratorStillRequired(): void

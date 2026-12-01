@@ -127,6 +127,13 @@ if ($pdo !== null) {
     check('all ' . count($requiredTables) . ' application tables', $missing === [],
         $missing === [] ? count($present) . ' tables found' : 'missing: ' . implode(', ', $missing));
 
+    // The live guard needs the database (staff credentials and the D-45 gate),
+    // so it can only run here, after the connection is proven.
+    if ($env === 'production') {
+        $guardProblems = \Bulbula\Core\ProductionGuard::problems();
+        check('production guard', $guardProblems === [], implode(' | ', $guardProblems));
+    }
+
     foreach ([
         ['categories', 'listing_profile'],
         ['categories', 'image_path'],

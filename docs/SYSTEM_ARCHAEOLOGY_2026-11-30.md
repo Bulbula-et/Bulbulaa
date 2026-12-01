@@ -35,7 +35,7 @@ Bulbula.et is a **server-rendered, framework-free PHP 8.2+ application** serving
 
 **If the live site answers with plain text —** *"Bulbula.et is temporarily unavailable while secure production configuration is completed."* — the request never reached the router. That string comes from `public_html/index.php:48`, i.e. `Config::productionProblems()` or `ProductionGuard::problems()` returned a non-empty list. The reasons are logged under `Production configuration blocked` and are, exhaustively: app secret shorter than 32 chars or containing `change_this`/`development`; `security.require_staff_login` false; `gates.D_45_STAFF_2FA_REQUIRED` false; `app.debug` true; `app.preview_features` true; `database.driver` not `mysql`; no active Staff administrator; or **an active staff account whose password is `password` or `BulbulaStaff2026!`** (S-23). *(FACT — both guards read in full.)*
 
-**Security-critical findings at a glance (all FACT):** a dev-mode staff password backdoor that **permanently rewrites the stored hash** (§S-23, CRITICAL); a development OTP preview that is armed by the committed config yet renders nowhere (§S-18); three readiness gates that do nothing and one that reads a different source than its switch writes (§S-17); an unauthenticated analytics endpoint that can inflate any live sponsorship campaign (§S-20); and a migration file that stops the CLI migrator from loading at all (§S-0).
+**Security-critical findings at a glance (all FACT):** a dev-mode staff password backdoor that **permanently rewrites the stored hash** (§S-23, CRITICAL); a development OTP preview that prints working sign-in codes on screen whenever the host is not in production (§S-18); three readiness gates that do nothing and one that reads a different source than its switch writes (§S-17); an unauthenticated analytics endpoint that can inflate any live sponsorship campaign (§S-20); and a migration file that stops the CLI migrator from loading at all (§S-0).
 
 **Scale (FACT, counted at HEAD):** 168 PHP files in `src/` (18,419 lines); 121 routes (46 GET / 75 POST, 57 under `/staff`); 30 controllers; 32 services; 20 repositories; 17 core classes; 16 domain classes; 49 PHP templates; 25 JS + 23 CSS files; 26 baseline tables plus 5 created only by migrations; 13 migrations; 46 foreign keys; 22 PHPUnit test classes plus shell/JS harnesses.
 
@@ -401,17 +401,23 @@ Two further defects compound this:
 
 *(FACT — every `D_*` token in `src/` was enumerated, not sampled; `setGateState` and `toggleGate` bodies read in full.)*
 
-### S-18. The development OTP preview is a dead end, it leaves a live code in session storage, and the shipped config arms it
+### S-18 (CORRECTED). The development OTP preview shows working sign-in codes on screen, and preview mode is what the committed config ships
 
-`CustomerAuthService::issueEmailOtp()` computes `$isDev = Config::previewFeaturesEnabled()`. When delivery fails and `$isDev` is true it **proceeds as success**, persists the token, and returns the plaintext code as `dev_preview_otp`. Five call sites stash it in the session (`otp_dev_preview`, `password_reset_dev_preview`, `email_verification_dev_preview`, `email_change_dev_preview`, `sensitive_action_dev_preview`).
+`CustomerAuthService::issueEmailOtp()` computes `$isDev = Config::previewFeaturesEnabled()`, tolerates a delivery failure when it is true, and returns the plaintext code as `dev_preview_otp`. Five call sites stash it in the session, and — verified this pass — **every one of them is rendered by a view and cleared afterwards**:
 
-**No template renders any of those five keys** (`grep -rn 'dev_preview' src/Views` → no matches), and none is cleared after use. Consequences:
+| Session key | Rendered by | Cleared at |
+|---|---|---|
+| `otp_dev_preview` | `customer/login.php:26` (banner) and `:60` (pre-filled into the code input) | `AuthController:278` |
+| `password_reset_dev_preview` | `customer/forgot-password.php:10` | `AuthController:202` |
+| `email_verification_dev_preview` | `customer/profile.php:9` | `ProfileController:89` |
+| `email_change_dev_preview` | `customer/profile.php:19` | `ProfileController:183` |
+| `sensitive_action_dev_preview` | `customer/profile.php:20`, `:21` | `ProfileController:208`, `:260` |
 
-- With the committed `config/env.json` — `app.env=development`, `preview_features=true`, `database.driver=sqlite`, no SMTP credentials — a customer can request a code, be told *"a 6-digit one-time verification code has been issued"*, and **never complete sign-in**: the code exists only inside the session file (`storage/sessions/*`), which the browser cannot read.
-- The plaintext code stays in that session file until the session expires, so a session-store leak discloses usable credentials.
-- `Config::productionProblems()` returns `[]` unless `app.env === 'production'`, so a deployment that omits `BULBULA_APP_ENV` keeps debug mode, preview features and SQLite live with **no warning at all**. The guard cannot fire in exactly the case it exists for.
+The consequence is the opposite of a dead end: on any host whose `app.env` is not `production`, typing an address into the sign-in form displays a **valid one-time code for that address** without any access to its mailbox. Because the code is returned regardless of whether delivery succeeded, this also happens on a host with working SMTP. Whether it is live today depends entirely on `T-1` (the host's actual `app.env`), and `Config::productionProblems()` cannot answer that question because it returns `[]` for every non-production environment (see §S-21).
 
-*(FACT for the code paths and the absence of a rendering view; INFERENCE for the operational consequence on a host whose `app.env` was left at the committed value — T-1/T-4 still apply.)*
+**Correction record.** An earlier revision of this report claimed these five keys were "rendered by no template and never cleared", and proposed adding rendering. That was wrong: the grep searched the session-key names while the views use camelCase locals (`$devOtp`, `$emailChangeDevPreview`, …). No code change was made for S-18; the risk is documentation- and deployment-level (keep `app.env=production`, or `app.preview_features=false`).
+
+*(FACT — each of the five keys traced from `Session::set` to the template line that prints it and to the `Session::forget` that clears it.)*
 
 ### S-19. Email-design saves fail CSRF silently, lose the typed content, and redirect to the wrong template type
 
@@ -535,7 +541,7 @@ Both guards short-circuit every request (`index.php:41–50`) and emit the same 
 | PHP enum cases vs the DB `ENUM` for mirrored columns | 3 / 3 identical, 0 drift (campaign, review, publication status) |
 | Test-suite calls resolve to an existing source method | 0 unresolved |
 | Seeded readiness gates actually read by code | 1 of 4 (S-17) |
-| Dev-preview OTP keys rendered by any view | 0 of 5 (S-18) |
+| Dev-preview OTP keys rendered by a view and cleared afterwards | 5 of 5 (S-18, corrected — the earlier 0-of-5 reading was a grep artefact) |
 | `config/env.json` keys read by no code | 14 (S‑21) |
 | `return_to` redirect targets validated on every staff form | yes — all sites prefix-check `/staff…`, so no open redirect |
 | Staff-route access policy declared for every `/staff` route | yes — validated in `Router::__construct()`, fail-closed on unknown policy |
@@ -554,3 +560,21 @@ Both guards short-circuit every request (`index.php:41–50`) and emit the same 
 # X. Rule-37 Readiness
 
 For any future change request I will first state, from this report: the exact feature, the files and symbols involved, the current traced workflow, the dependencies and database/API/UI implications, the regression surface (using §V), and only then the smallest modification. No redesign will be proposed unless explicitly requested.
+
+---
+
+# Y. Remediation Log (changes made after the analysis)
+
+The analysis phase ended at commit `da9dcca`; the fixes below were made afterwards, under the Universal AI Software Change, Patch & Update Protocol, in the order the report recommended.
+
+| # | Defect | Change | Files |
+|---|---|---|---|
+| 1 | **S-23** development password backdoor that rewrote stored hashes | Removed the `BulbulaStaff2026!` acceptance-and-rewrite branch from `StaffAuthService::authenticate()`. Sign-in is now password_verify only. Seeded development accounts still work because the seed hash really is that password. Added `StaffPasswordBackdoorTest` (3 tests) as a regression guard. | `src/Services/StaffAuthService.php`, `tests/Unit/StaffPasswordBackdoorTest.php` |
+| 2 | **S-0** migration without `down()` stopped the CLI migrator from loading | Added a non-destructive `down()` (retain the column, matching the other 2026-11-29 migrations). All 13 migrations now satisfy the `Migration` interface. | `database/migrations/20261129000300_category_images.php` |
+| 3 | **S-00** migration test hardcoded a stale nine-migration list | Expectations are now derived from the shipped files (`glob` + sort), so adding a migration no longer breaks the test; the SQLite fixture gained `branches.publication_status`, which the listing indexes require. | `tests/Unit/MigrationRunnerTest.php` |
+| 4 | **S-17** D-45 written by the console but read from config; inert gates advertised as controls; unknown keys silently no-op'd | D-45 is now read from the gate register (config only as fallback) in both `StaffAuthService` and `ProductionGuard`, so the toggle has one effect everywhere. `toggleGate()` rejects unknown keys and refuses to disable D-45 in production (that would 503 the public site). The dashboard labels D-31/D-40 as launch-sign-off records with no runtime effect. `tools/healthcheck.php` now runs the live guard. | `src/Services/StaffAuthService.php`, `src/Core/ProductionGuard.php`, `src/Core/Config.php`, `src/Controllers/Staff/DashboardController.php`, `src/Views/staff/dashboard.php`, `tools/healthcheck.php`, `tests/Unit/ProductionGuardEnrollmentTest.php` |
+| 5 | **S-000** category delete queried a table that does not exist | The guard now counts `sponsorship_campaigns`, so deletion of an unused category succeeds and the "campaigns target this category" block actually fires. The raw driver message is no longer shown to the operator; it is logged with the correlation id instead. | `src/Services/ReferenceDataService.php` |
+| — | **S-18** retracted in part | No code change: the preview codes are rendered and cleared correctly; the corrected risk is deployment-level (see §S-18). | — |
+
+**Still open:** S-1 (deployment needs CLI migrations / more SQL patches), S-19 (silent CSRF failure on email templates), S-20 (unauthenticated analytics write), S-21 (dev config shipped; `gates.*` unreachable from the environment), S-22 (interpolated identifiers in `aliasesAvailable()`), S-2 … S-16.
+

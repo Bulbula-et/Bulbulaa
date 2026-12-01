@@ -7,6 +7,7 @@ use Bulbula\Core\Config;
 use Bulbula\Core\RateLimiter;
 use Bulbula\Core\Session;
 use Bulbula\Domain\Enums\StaffRole;
+use Bulbula\Repositories\GateRepository;
 use Bulbula\Repositories\StaffRepository;
 
 /** Staff password + RFC 6238 TOTP authentication and RBAC service (Gate D-45). */
@@ -15,7 +16,8 @@ final class StaffAuthService
     public function __construct(
         private readonly StaffRepository $staffRepo = new StaffRepository(),
         private readonly AuditService $auditService = new AuditService(),
-        private readonly StaffTwoFactorService $twoFactor = new StaffTwoFactorService()
+        private readonly StaffTwoFactorService $twoFactor = new StaffTwoFactorService(),
+        private readonly GateRepository $gateRepo = new GateRepository()
     ) {}
 
     public function currentStaff(): ?array
@@ -51,10 +53,6 @@ final class StaffAuthService
         if ($user === null) return ['ok' => false, 'error' => 'Invalid staff email or password.'];
 
         $valid = password_verify($password, (string) ($user['password_hash'] ?? ''));
-        if (Config::previewFeaturesEnabled() && !$valid && $password === 'BulbulaStaff2026!') {
-            $this->staffRepo->updatePasswordHash((int) $user['id'], password_hash($password, PASSWORD_BCRYPT));
-            $valid = true;
-        }
         if (!$valid) {
             $this->auditService->logStaffAction((int) $user['id'], 'STAFF_LOGIN_FAILED', 'staff_user', (int) $user['id'], null, ['email' => $cleanEmail]);
             return ['ok' => false, 'error' => 'Invalid staff email or password.'];
@@ -63,7 +61,13 @@ final class StaffAuthService
             $this->staffRepo->updatePasswordHash((int) $user['id'], password_hash($password, PASSWORD_DEFAULT));
         }
 
-        $totpRequired = (bool) Config::get('gates.D_45_STAFF_2FA_REQUIRED', true);
+        // D-45 is a live control: the operator's toggle in `system_gates` is the
+        // source of truth, with the configured value only as the fallback when
+        // the gate table cannot be read (for example before the first migration).
+        $totpRequired = $this->gateRepo->isEnabled(
+            'D_45_STAFF_2FA_REQUIRED',
+            (bool) Config::get('gates.D_45_STAFF_2FA_REQUIRED', true)
+        );
         $encrypted = trim((string) ($user['totp_secret_enc'] ?? ''));
         if ($totpRequired || !empty($user['totp_enabled'])) {
             Session::regenerate();

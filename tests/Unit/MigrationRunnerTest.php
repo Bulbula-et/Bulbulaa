@@ -14,7 +14,10 @@ final class MigrationRunnerTest extends TestCase
         $this->dbFile = tempnam(sys_get_temp_dir(), 'bulbula-migration-');
         $this->pdo = new PDO('sqlite:' . $this->dbFile, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         foreach (['staff_users','categories','areas','businesses','branches','business_permissions','media_assets','customers','reviews','audit_logs'] as $table) {
-            $this->pdo->exec("CREATE TABLE {$table} (id INTEGER PRIMARY KEY)");
+            // branches carries publication_status because the listing migrations
+            // index it; the rest of the columns are added by the migrations.
+            $extra = $table === 'branches' ? ", publication_status TEXT NOT NULL DEFAULT 'DRAFT'" : '';
+            $this->pdo->exec("CREATE TABLE {$table} (id INTEGER PRIMARY KEY{$extra})");
         }
         $this->pdo->exec("ALTER TABLE customers ADD COLUMN account_status TEXT NOT NULL DEFAULT 'ACTIVE'");
         $this->pdo->exec('CREATE TABLE customer_otp_tokens (id INTEGER PRIMARY KEY, email TEXT NOT NULL, expires_at DATETIME NOT NULL)');
@@ -31,31 +34,25 @@ final class MigrationRunnerTest extends TestCase
     {
         $runner = new MigrationRunner($this->pdo, BULBULA_ROOT . '/database/migrations');
         self::assertSame('PENDING', $runner->status()[0]['status']);
-        self::assertSame([
-            '20261014000000_baseline_v1_schema',
-            '20261015010000_customer_password_profiles',
-            '20261015020000_customer_otp_purposes',
-            '20261015030000_account_sessions',
-            '20261015040000_customer_deletion_grace',
-            '20261015050000_review_appeals',
-            '20261015170000_google_browser_handoff',
-            '20261015180000_customer_telegram_links',
-            '20261015200000_email_templates',
-        ], $runner->migrate());
+        // Expected order comes from the shipped files, not a hand-maintained list:
+        // adding a migration must not require editing this test.
+        $shipped = $this->shippedVersions();
+        self::assertSame($shipped, $runner->migrate());
         self::assertSame('APPLIED', $runner->status()[0]['status']);
         self::assertSame([], $runner->migrate());
-        self::assertSame([
-            '20261015200000_email_templates',
-            '20261015180000_customer_telegram_links',
-            '20261015170000_google_browser_handoff',
-            '20261015050000_review_appeals',
-            '20261015040000_customer_deletion_grace',
-            '20261015030000_account_sessions',
-            '20261015020000_customer_otp_purposes',
-            '20261015010000_customer_password_profiles',
-            '20261014000000_baseline_v1_schema',
-        ], $runner->rollbackLastBatch());
+        self::assertSame(array_reverse($shipped), $runner->rollbackLastBatch());
         self::assertSame(1, (int) $this->pdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='branches'")->fetchColumn());
+    }
+
+    /** @return string[] every migration file currently shipped, in apply order */
+    private function shippedVersions(): array
+    {
+        $versions = array_map(
+            static fn (string $file): string => basename($file, '.php'),
+            glob(BULBULA_ROOT . '/database/migrations/*.php') ?: []
+        );
+        sort($versions, SORT_STRING);
+        return $versions;
     }
 
     public function testBaselineRefusesIncompleteDatabase(): void
