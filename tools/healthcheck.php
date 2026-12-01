@@ -186,6 +186,22 @@ if ($pdo !== null) {
         }
     }
 
+    // The listing statement is assembled from a string constant plus a schema
+    // probe. A mistake in that assembly is a 500 on the home page and on every
+    // catalogue view while every other check here still passes, so run it.
+    try {
+        $listingRows = (new \Bulbula\Repositories\BranchRepository())->listPublishedForHome(1);
+        check('public listing query executes', true, count($listingRows) . ' row(s)');
+    } catch (Throwable $e) {
+        $driverCode = $e instanceof PDOException ? (string) ($e->errorInfo[1] ?? '') : '';
+        check(
+            'public listing query executes',
+            false,
+            $e::class . ($driverCode !== '' ? " [{$driverCode}]" : '') . ': '
+            . substr($e->getMessage(), 0, 120) . ' — run php tools/smoke_public.php'
+        );
+    }
+
     foreach (['branches', 'staff_users', 'categories'] as $table) {
         if (!in_array($table, $present, true)) {
             continue;
