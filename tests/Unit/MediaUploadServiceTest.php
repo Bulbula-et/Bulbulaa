@@ -26,8 +26,10 @@ final class MediaUploadServiceTest extends TestCase
         self::assertSame(400, $result['width']);
         self::assertSame(300, $result['height']);
         self::assertSame('image/jpeg', $result['mime']);
-        self::assertMatchesRegularExpression('#^/media/branches/999999/[a-f0-9]{32}\.jpg$#', (string) $result['file_path']);
-        $absolute = BULBULA_PUBLIC . $result['file_path'];
+        self::assertMatchesRegularExpression('#^m:branches/999999/[a-f0-9]{32}\.jpg$#', (string) $result['file_path']);
+        $absolute = \Bulbula\Services\MediaStore::lexical((string) $result['file_path']);
+        self::assertIsString($absolute);
+        self::assertFileExists($absolute);
         self::assertSame('image/jpeg', (new finfo(FILEINFO_MIME_TYPE))->file($absolute));
         $lifecycle=new MediaUploadService(false);
         $token=$lifecycle->quarantine((string)$result['file_path']);
@@ -36,7 +38,8 @@ final class MediaUploadServiceTest extends TestCase
         self::assertTrue($lifecycle->restoreQuarantine($token));
         self::assertFileExists($absolute);
         self::assertTrue($lifecycle->deleteProcessed((string)$result['file_path']));
-        @rmdir(BULBULA_PUBLIC . '/media/branches/999999');
+        self::assertFileDoesNotExist($absolute);
+        @rmdir(dirname($absolute));
     }
 
     public function testSpoofedImageExtensionIsRejectedByByteMime(): void

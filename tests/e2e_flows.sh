@@ -64,12 +64,13 @@ STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$T
 [[ "$STATUS" == "302" ]] || fail "Secure media upload expected 302, got $STATUS"
 MEDIA_PATH="$(db_scalar "SELECT file_path FROM media_assets WHERE branch_id=1 AND alt_text_en='CI verified branch image' ORDER BY id DESC LIMIT 1")"
 MEDIA_ID="$(db_scalar "SELECT id FROM media_assets WHERE file_path = ?" "$MEDIA_PATH")"
-[[ "$MEDIA_PATH" =~ ^/media/branches/1/[a-f0-9]{32}\.jpg$ ]] || fail "Secure media record/path missing"
-[[ -f "public_html$MEDIA_PATH" ]] || fail "Processed media file missing"
-MIME="$(file -b --mime-type "public_html$MEDIA_PATH")"; [[ "$MIME" == "image/jpeg" ]] || fail "Processed media is not JPEG"
+[[ "$MEDIA_PATH" =~ ^m:branches/1/[a-f0-9]{32}\.jpg$ ]] || fail "Secure media record/path missing"
+MEDIA_FILE="storage/media/${MEDIA_PATH#m:}"
+[[ -f "$MEDIA_FILE" ]] || fail "Processed media file missing from storage ($MEDIA_FILE)"
+MIME="$(file -b --mime-type "$MEDIA_FILE")"; [[ "$MIME" == "image/jpeg" ]] || fail "Processed media is not JPEG"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -X POST "$BASE/staff/listings/1/media/$MEDIA_ID/remove" --data-urlencode "_csrf=$CSRF" --data-urlencode 'reason=Automated lifecycle removal test')"
 MEDIA_ACTIVE="$(db_scalar 'SELECT is_active FROM media_assets WHERE id = ?' "$MEDIA_ID")"
-[[ "$STATUS" == "302" && "$MEDIA_ACTIVE" == "0" && ! -f "public_html$MEDIA_PATH" ]] || fail "Audited media removal did not deactivate record and purge file"
+[[ "$STATUS" == "302" && "$MEDIA_ACTIVE" == "0" && ! -f "$MEDIA_FILE" ]] || fail "Audited media removal did not deactivate record and purge file"
 pass "Multipart validation, randomized re-encoding, and recoverable media removal flow"
 
 # Central authorization policy: Operator may use operational routes but cannot reach Administrator routes or mutations.

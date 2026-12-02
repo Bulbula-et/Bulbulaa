@@ -65,7 +65,7 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
             . 'Everything else on this screen already works.</p>';
     } else {
         if (!empty($row['image_path'])) {
-            $html .= '<img src="' . View::e((string) $row['image_path']) . '" alt="" class="b-tax-image__preview">';
+            $html .= '<img src="' . View::e(View::media((string) $row['image_path'], true)) . '" alt="" class="b-tax-image__preview">';
             $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="remove_image" value="1"> <span>Remove this image and use the default artwork</span></label>';
         }
         $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input"></label>';
@@ -181,7 +181,7 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
             <tr class="b-tax-row b-tax-row--parent">
               <td class="b-tax-name">
                 <?php if (!empty($cat['image_path'])): ?>
-                  <img class="b-tax-thumb" src="<?= View::e((string) $cat['image_path']) ?>" alt="" loading="lazy">
+                  <img class="b-tax-thumb" src="<?= View::e(View::media((string) $cat['image_path'], true)) ?>" alt="" loading="lazy">
                 <?php else: ?>
                   <span class="b-tax-thumb b-tax-thumb--empty" title="Public site is using default artwork" aria-label="Default artwork in use"></span>
                 <?php endif; ?>
@@ -199,7 +199,7 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
               <tr class="b-tax-row b-tax-row--child">
                 <td class="b-tax-name b-tax-name--child">
                   <?php if (!empty($sub['image_path'])): ?>
-                    <img class="b-tax-thumb" src="<?= View::e((string) $sub['image_path']) ?>" alt="" loading="lazy">
+                    <img class="b-tax-thumb" src="<?= View::e(View::media((string) $sub['image_path'], true)) ?>" alt="" loading="lazy">
                   <?php endif; ?>
                   <span class="b-tax-name__rail" aria-hidden="true"></span>
                   <span class="b-tax-name__body">

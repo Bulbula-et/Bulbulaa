@@ -292,7 +292,7 @@ CREATE TABLE IF NOT EXISTS media_assets (
     branch_id               BIGINT UNSIGNED NULL COMMENT 'NULL = Brand-level asset; NOT NULL = Branch-specific photo',
     permission_id           BIGINT UNSIGNED NOT NULL,
     media_type              ENUM('LOGO', 'COVER', 'GALLERY_PHOTO', 'INTERIOR', 'EXTERIOR') NOT NULL DEFAULT 'GALLERY_PHOTO',
-    file_path               VARCHAR(300) NOT NULL COMMENT 'Relative to /media/ in public_html',
+    file_path               VARCHAR(300) NOT NULL COMMENT 'Object key m:<folder>/<id>/<hex>.jpg — file lives outside the web root (see docs/MEDIA_ARCHITECTURE.md)',
     width_px                SMALLINT UNSIGNED NOT NULL,
     height_px               SMALLINT UNSIGNED NOT NULL,
     file_size_bytes         INT UNSIGNED NOT NULL,

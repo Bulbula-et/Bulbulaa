@@ -22,7 +22,7 @@ foreach (($b['media'] ?? []) as $photoRow) {
     $photoPath = trim((string) ($photoRow['file_path'] ?? ''));
     if ($photoPath === '') continue;
     $photoSlides[] = [
-        'src'   => $photoPath,
+        'src'   => View::media($photoPath),
         'label' => trim((string) ($photoRow['alt_text_en'] ?? '')) ?: (string) ($b['branch_name_en'] ?? 'Listing photo'),
     ];
     if (count($photoSlides) >= 5) break;

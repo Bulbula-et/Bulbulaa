@@ -16,6 +16,13 @@
 /public_html/media/branches/
 !/public_html/media/.htaccess
 
+# User-uploaded media lives outside the webroot now (deployment data, not source control).
+# NOTE: never run `git clean -fdx` on a server holding these — it deletes production photos.
+/storage/media/*
+/storage/media_quarantine/*
+!/storage/media/.gitkeep
+!/storage/media_quarantine/.gitkeep
+
 # Runtime ephemeral files (auto-created by Bulbula.et V1)
 storage/cache/*.cache
 storage/cache/*.cache.json

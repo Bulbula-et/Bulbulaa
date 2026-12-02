@@ -30,6 +30,20 @@ final class View
         return '/assets/' . $clean . '?v=' . $version;
     }
 
+    /**
+     * URL for a stored user-media reference.
+     *
+     * Empty input returns ''; absolute http(s) URLs pass through unchanged;
+     * stored object keys ('m:...') and legacy webroot-relative paths
+     * ('/media/...') become '/media/<key>' URLs. Pass $signed=true for
+     * contexts that must not be publicly cacheable (staff previews of
+     * unpublished media) — see MediaUrlService for the exact semantics.
+     */
+    public static function media(?string $filePath, bool $signed = false): string
+    {
+        return \Bulbula\Services\MediaUrlService::url($filePath, $signed);
+    }
+
     public static function categoryImage(string $slug): string
     {
         $map = [
@@ -63,7 +77,7 @@ final class View
     {
         if (is_array($category)) {
             $path = trim((string) ($category['image_path'] ?? ''));
-            if ($path !== '') return $path;
+            if ($path !== '') return self::media($path);
             return self::categoryImage((string) ($category['slug'] ?? ''));
         }
         return self::categoryImage((string) ($category ?? ''));
@@ -83,10 +97,10 @@ final class View
     public static function branchImage(array $b): string
     {
         if (!empty($b['cover_image_url'])) {
-            return (string) $b['cover_image_url'];
+            return self::media((string) $b['cover_image_url']);
         }
         if (!empty($b['primary_category_image'])) {
-            return (string) $b['primary_category_image'];
+            return self::media((string) $b['primary_category_image']);
         }
         $catSlug    = (string) ($b['primary_category_slug'] ?? '');
         $bizSlug    = (string) ($b['business_slug'] ?? '');
