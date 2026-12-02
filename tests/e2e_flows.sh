@@ -106,8 +106,10 @@ AREA_ID="$(db_scalar 'SELECT id FROM areas WHERE is_active=1 ORDER BY id LIMIT 1
 ONBOARD_NAME="CI Integrity Clinic $RANDOM-$$"
 BEFORE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=$ONBOARD_NAME" --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=$ONBOARD_NAME" --data-urlencode "branch_name_en=$ONBOARD_NAME apartment" --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=93 Integrity Avenue' --data-urlencode 'phone_primary=+251911222333' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85' --data-urlencode 'furnishing=FURNISHED' \
   --data-urlencode 'rep_full_name=CI Authorizer' --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' \
   --data-urlencode 'permission_method=RECORDED_VISIT' --data-urlencode 'permission_evidence_reference=CI-VISIT-001')"
 AFTER_CREATE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
@@ -115,21 +117,25 @@ AFTER_CREATE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/listings" -o "$TMP/operator-listings-2.html"
 CSRF="$(csrf_from "$TMP/operator-listings-2.html")"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=  $ONBOARD_NAME  " --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=  $ONBOARD_NAME  " --data-urlencode "branch_name_en=$ONBOARD_NAME apartment" --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=93--Integrity Avenue' --data-urlencode 'rep_full_name=CI Authorizer' \
   --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=RECORDED_VISIT' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85' --data-urlencode 'furnishing=FURNISHED' \
   --data-urlencode 'permission_evidence_reference=CI-VISIT-002')"
 AFTER_DUPLICATE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 [[ "$STATUS" == "302" && "$AFTER_DUPLICATE" == "$AFTER_CREATE" ]] || fail "Normalized duplicate listing was not rejected"
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/listings" -o "$TMP/operator-listings-3.html"
 CSRF="$(csrf_from "$TMP/operator-listings-3.html")"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode 'business_name_en=Missing Evidence Business' --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode 'business_name_en=Missing Email Business' --data-urlencode "branch_name_en=Missing Email Listing" --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=44 Evidence Road' --data-urlencode 'rep_full_name=CI Authorizer' \
-  --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=RECORDED_VISIT')"
+  --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=VERIFIED_EMAIL' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85')"
 AFTER_INVALID="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
-[[ "$STATUS" == "302" && "$AFTER_INVALID" == "$AFTER_CREATE" ]] || fail "Missing permission evidence created a partial listing"
-pass "C-19 onboarding validates evidence and references, rejects normalized duplicates, and preserves atomicity"
+[[ "$STATUS" == "302" && "$AFTER_INVALID" == "$AFTER_CREATE" ]] || fail "Verified-email permission without a representative email was recorded"
+pass "C-19 onboarding validates reference data and permission formats, rejects normalized duplicates, and preserves atomicity"
 
 # C-20 lifecycle transitions require reasons and cannot bypass quality control.
 CREATED_BRANCH_ID="$(db_scalar "SELECT br.id FROM branches br INNER JOIN businesses bz ON bz.id=br.business_id WHERE bz.name_en='$ONBOARD_NAME' ORDER BY br.id DESC LIMIT 1")"
