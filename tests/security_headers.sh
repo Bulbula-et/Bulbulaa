@@ -2,7 +2,7 @@
 set -euo pipefail
 BASE="${BULBULA_BASE_URL:-http://127.0.0.1:8080}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-curl -fsS -D "$TMP/headers" "$BASE/b/birhan-medium-clinic/bole-bulbula-main" -o "$TMP/body"
+curl -fsS -D "$TMP/headers" "$BASE/b/bulbula-homes-properties/3-bed-apartment-bulbula" -o "$TMP/body"
 grep -qi '^Content-Security-Policy:' "$TMP/headers"
 grep -qi '^Permissions-Policy:' "$TMP/headers"
 grep -qi '^Referrer-Policy: strict-origin-when-cross-origin' "$TMP/headers"

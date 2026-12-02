@@ -11,7 +11,7 @@ const MAX_RESPONSE_SECONDS = 2.0;
 $base = rtrim(getenv('BULBULA_BASE_URL') ?: 'http://127.0.0.1:8080', '/');
 $config = json_decode((string) file_get_contents(dirname(__DIR__) . '/config/env.json'), true, 512, JSON_THROW_ON_ERROR);
 $publicOrigin = rtrim((string) ($config['app']['url'] ?? ''), '/');
-$paths = ['/', '/search?q=coffee', '/categories', '/c/health-medical', '/areas', '/a/bulbula-93-mazoria', '/b/birhan-medium-clinic/bole-bulbula-main', '/about', '/policies/privacy'];
+$paths = ['/', '/search?q=apartment', '/categories', '/c/apartments-for-rent', '/areas', '/a/bulbula-93-mazoria', '/b/bulbula-homes-properties/3-bed-apartment-bulbula', '/about', '/policies/privacy'];
 $indexedCanonicals = [];
 
 function fail(string $message): never { fwrite(STDERR, "[FAIL] {$message}\n"); exit(1); }

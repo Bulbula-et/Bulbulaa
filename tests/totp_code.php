@@ -15,5 +15,5 @@ $provider = new class implements \RobThree\Auth\Providers\Qr\IQRCodeProvider {
     public function getQRCodeImage(string $qrText, int $size): string { return ''; }
     public function getMimeType(): string { return 'text/plain'; }
 };
-$totp = new \RobThree\Auth\TwoFactorAuth($provider, 'Bulbula.et Staff', 6, 30);
+$totp = new \RobThree\Auth\TwoFactorAuth($provider, 'Bulbula Brokers Staff', 6, 30);
 echo $totp->getCode($secret);

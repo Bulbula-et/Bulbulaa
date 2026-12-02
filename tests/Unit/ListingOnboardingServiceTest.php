@@ -15,7 +15,7 @@ final class ListingOnboardingServiceTest extends TestCase
         self::assertNotSame($first, $otherArea);
     }
 
-    public function testPermissionEvidenceAndRealRepresentativeDetailsAreRequired(): void
+    public function testAuthorityDetailsAreOptionalButSuppliedValuesAreFormatChecked(): void
     {
         $valid = [
             'business_name_en'=>'Selam Clinic', 'address_en'=>'93 Mazoria', 'rep_name'=>'Abel Tesfaye',
@@ -24,9 +24,30 @@ final class ListingOnboardingServiceTest extends TestCase
         ];
         self::assertNull(ListingOnboardingService::validatePermissionInput($valid));
 
+        // Authority details are internal bookkeeping: staff recording the listing
+        // stand as the authority, so empty values are accepted.
         $missingEvidence = $valid;
         $missingEvidence['evidence_reference'] = '';
-        self::assertNotNull(ListingOnboardingService::validatePermissionInput($missingEvidence));
+        self::assertNull(ListingOnboardingService::validatePermissionInput($missingEvidence));
+
+        $missingRep = $valid;
+        $missingRep['rep_name'] = '';
+        $missingRep['rep_phone'] = '';
+        $missingRep['permission_method'] = '';
+        self::assertNull(ListingOnboardingService::validatePermissionInput($missingRep));
+
+        // Values that were supplied are still format-checked.
+        $badMethod = $valid;
+        $badMethod['permission_method'] = 'HANDSHAKE';
+        self::assertNotNull(ListingOnboardingService::validatePermissionInput($badMethod));
+
+        $badEmail = $valid;
+        $badEmail['rep_email'] = 'not-an-email';
+        self::assertNotNull(ListingOnboardingService::validatePermissionInput($badEmail));
+
+        $badPhone = $valid;
+        $badPhone['rep_phone'] = 'call me maybe';
+        self::assertNotNull(ListingOnboardingService::validatePermissionInput($badPhone));
 
         $verifiedEmail = $valid;
         $verifiedEmail['permission_method'] = 'VERIFIED_EMAIL';

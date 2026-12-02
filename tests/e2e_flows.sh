@@ -20,7 +20,7 @@ curl -fsS -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" "$BASE/staff/2fa" -o "
 CSRF="$(csrf_from "$TMP/staff-2fa.html")"; [[ -n "$CSRF" ]] || fail "Staff TOTP CSRF token missing"
 SECRET="$(grep -oE '>[A-Z2-7]{32}<' "$TMP/staff-2fa.html" | head -1 | tr -d '<>' || true)"
 if [[ -n "$SECRET" ]]; then
-  TOTP_SECRET="$SECRET" TOTP_CODE="$(TOTP_SECRET="$SECRET" php -r 'require "vendor/autoload.php"; $p=new class implements RobThree\Auth\Providers\Qr\IQRCodeProvider{public function getQRCodeImage(string $q,int $s):string{return "";} public function getMimeType():string{return "text/plain";}}; echo (new RobThree\Auth\TwoFactorAuth($p,"Bulbula.et Staff",6,30))->getCode(getenv("TOTP_SECRET"));')"
+  TOTP_SECRET="$SECRET" TOTP_CODE="$(TOTP_SECRET="$SECRET" php -r 'require "vendor/autoload.php"; $p=new class implements RobThree\Auth\Providers\Qr\IQRCodeProvider{public function getQRCodeImage(string $q,int $s):string{return "";} public function getMimeType():string{return "text/plain";}}; echo (new RobThree\Auth\TwoFactorAuth($p,"Bulbula Brokers Staff",6,30))->getCode(getenv("TOTP_SECRET"));')"
 else
   TOTP_CODE="$(php tests/totp_code.php admin@bulbula.et)"
 fi
@@ -106,30 +106,38 @@ AREA_ID="$(db_scalar 'SELECT id FROM areas WHERE is_active=1 ORDER BY id LIMIT 1
 ONBOARD_NAME="CI Integrity Clinic $RANDOM-$$"
 BEFORE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=$ONBOARD_NAME" --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=$ONBOARD_NAME" --data-urlencode "branch_name_en=$ONBOARD_NAME apartment" --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=93 Integrity Avenue' --data-urlencode 'phone_primary=+251911222333' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85' --data-urlencode 'furnishing=FURNISHED' \
   --data-urlencode 'rep_full_name=CI Authorizer' --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' \
   --data-urlencode 'permission_method=RECORDED_VISIT' --data-urlencode 'permission_evidence_reference=CI-VISIT-001')"
 AFTER_CREATE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 [[ "$STATUS" == "302" && "$AFTER_CREATE" == "$((BEFORE + 1))" ]] || fail "Valid evidence-backed listing onboarding failed"
+BROKER_ID="$(db_scalar "SELECT business_id FROM branches br INNER JOIN businesses bz ON bz.id=br.business_id WHERE bz.name_en='$ONBOARD_NAME' ORDER BY br.id DESC LIMIT 1")"
+[[ -n "$BROKER_ID" ]] || fail "Onboarded broker could not be resolved for the duplicate probe"
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/listings" -o "$TMP/operator-listings-2.html"
 CSRF="$(csrf_from "$TMP/operator-listings-2.html")"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode "business_name_en=  $ONBOARD_NAME  " --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode "broker_id=$BROKER_ID" --data-urlencode "branch_name_en=  $ONBOARD_NAME apartment  " --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=93--Integrity Avenue' --data-urlencode 'rep_full_name=CI Authorizer' \
   --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=RECORDED_VISIT' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85' --data-urlencode 'furnishing=FURNISHED' \
   --data-urlencode 'permission_evidence_reference=CI-VISIT-002')"
 AFTER_DUPLICATE="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
 [[ "$STATUS" == "302" && "$AFTER_DUPLICATE" == "$AFTER_CREATE" ]] || fail "Normalized duplicate listing was not rejected"
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/listings" -o "$TMP/operator-listings-3.html"
 CSRF="$(csrf_from "$TMP/operator-listings-3.html")"
 STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -X POST "$BASE/staff/listings/create" \
-  --data-urlencode "_csrf=$CSRF" --data-urlencode 'business_name_en=Missing Evidence Business' --data-urlencode "primary_category_id=$CATEGORY_ID" \
+  --data-urlencode "_csrf=$CSRF" --data-urlencode 'business_name_en=Missing Email Business' --data-urlencode "branch_name_en=Missing Email Listing" --data-urlencode "primary_category_id=$CATEGORY_ID" \
   --data-urlencode "area_id=$AREA_ID" --data-urlencode 'address_line_en=44 Evidence Road' --data-urlencode 'rep_full_name=CI Authorizer' \
-  --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=RECORDED_VISIT')"
+  --data-urlencode 'rep_role_title=Owner' --data-urlencode 'rep_phone=+251911444555' --data-urlencode 'permission_method=VERIFIED_EMAIL' \
+  --data-urlencode 'offer_type=RENT' --data-urlencode 'price_period=MONTH' --data-urlencode 'price_amount=25000' \
+  --data-urlencode 'bedrooms=2' --data-urlencode 'size_sqm=85')"
 AFTER_INVALID="$(db_scalar 'SELECT COUNT(*) FROM businesses')"
-[[ "$STATUS" == "302" && "$AFTER_INVALID" == "$AFTER_CREATE" ]] || fail "Missing permission evidence created a partial listing"
-pass "C-19 onboarding validates evidence and references, rejects normalized duplicates, and preserves atomicity"
+[[ "$STATUS" == "302" && "$AFTER_INVALID" == "$AFTER_CREATE" ]] || fail "Verified-email permission without a representative email was recorded"
+pass "C-19 onboarding validates reference data and permission formats, rejects normalized duplicates, and preserves atomicity"
 
 # C-20 lifecycle transitions require reasons and cannot bypass quality control.
 CREATED_BRANCH_ID="$(db_scalar "SELECT br.id FROM branches br INNER JOIN businesses bz ON bz.id=br.business_id WHERE bz.name_en='$ONBOARD_NAME' ORDER BY br.id DESC LIMIT 1")"
@@ -147,19 +155,28 @@ LIFECYCLE_STATUS="$(db_scalar "SELECT publication_status FROM branches WHERE id=
 [[ "$LIFECYCLE_STATUS" == "PENDING_QC" ]] || fail "Reopening did not return listing to QC"
 pass "C-20 lifecycle reasons, valid transitions, and mandatory re-verification are enforced"
 
-# C-21 maker-checker QC: preparer cannot self-publish while another active reviewer exists.
+# C-21 explicit QC checklist: publication requires every check to be confirmed.
+# (Bulbula Brokers owns this catalogue, so a preparer may self-review with the
+# full checklist; independence is offered, never demanded. The upload below is
+# what lets the publish gate pass: at least one listing photo is required.)
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/verification" -o "$TMP/operator-qc.html"; CSRF="$(csrf_from "$TMP/operator-qc.html")"
 QC_BEFORE="$(db_scalar "SELECT COUNT(*) FROM verification_reviews WHERE branch_id=$CREATED_BRANCH_ID")"
-curl -sS -o /dev/null -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/verification/$CREATED_BRANCH_ID/qc" --data-urlencode "_csrf=$CSRF" --data-urlencode 'outcome=PASSED' --data-urlencode 'permission_verified=1' --data-urlencode 'coordinates_checked=1' --data-urlencode 'category_checked=1' --data-urlencode 'reviewer_notes=Operator attempted a complete self review.'
+curl -sS -o /dev/null -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" -X POST "$BASE/staff/verification/$CREATED_BRANCH_ID/qc" --data-urlencode "_csrf=$CSRF" --data-urlencode 'outcome=PASSED' --data-urlencode 'permission_verified=1' --data-urlencode 'coordinates_checked=1' --data-urlencode 'category_checked=1' --data-urlencode 'reviewer_notes=Operator attempted a review with an incomplete checklist.'
 QC_AFTER_SELF="$(db_scalar "SELECT COUNT(*) FROM verification_reviews WHERE branch_id=$CREATED_BRANCH_ID")"
-[[ "$QC_AFTER_SELF" == "$QC_BEFORE" ]] || fail "Preparer self-review was accepted while another reviewer was available"
+[[ "$QC_AFTER_SELF" == "$QC_BEFORE" ]] || fail "QC with an incomplete checklist was accepted"
+# The publish gate requires at least one listing photo on the branch; record one as the operator.
+CSRF="$(csrf_from "$TMP/operator-listings-3.html")"
+MEDIA_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" "$BASE/staff/listings/$CREATED_BRANCH_ID/media" \
+  -F "_csrf=$CSRF" -F 'alt_text_en=CI publish-gate listing photo' -F "branch_image=@$TMP/upload.png;type=image/png")"
+MEDIA_ACTIVE="$(db_scalar "SELECT COUNT(*) FROM media_assets WHERE branch_id=$CREATED_BRANCH_ID AND is_active=1")"
+[[ "$MEDIA_STATUS" == "302" && "$MEDIA_ACTIVE" -ge 1 ]] || fail "Could not attach the listing photo the publish gate requires"
 curl -fsS -b "$TMP/staff.cookies" -c "$TMP/staff.cookies" "$BASE/staff?switch_staff=1" -o /dev/null
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/verification" -o "$TMP/admin-qc.html"; CSRF="$(csrf_from "$TMP/admin-qc.html")"
-curl -sS -o /dev/null -b "$TMP/staff.cookies" -X POST "$BASE/staff/verification/$CREATED_BRANCH_ID/qc" --data-urlencode "_csrf=$CSRF" --data-urlencode 'outcome=PASSED' --data-urlencode 'permission_verified=1' --data-urlencode 'coordinates_checked=1' --data-urlencode 'category_checked=1' --data-urlencode 'reviewer_notes=Independent Administrator review completed.'
+curl -sS -o /dev/null -b "$TMP/staff.cookies" -X POST "$BASE/staff/verification/$CREATED_BRANCH_ID/qc" --data-urlencode "_csrf=$CSRF" --data-urlencode 'outcome=PASSED' --data-urlencode 'permission_verified=1' --data-urlencode 'coordinates_checked=1' --data-urlencode 'category_checked=1' --data-urlencode 'price_terms_checked=1' --data-urlencode 'reviewer_notes=Independent Administrator review completed.'
 QC_AFTER_ADMIN="$(db_scalar "SELECT COUNT(*) FROM verification_reviews WHERE branch_id=$CREATED_BRANCH_ID")"
 PUBLISHED_STATUS="$(db_scalar "SELECT publication_status FROM branches WHERE id=$CREATED_BRANCH_ID")"
 [[ "$QC_AFTER_ADMIN" == "$((QC_BEFORE + 1))" && "$PUBLISHED_STATUS" == "PUBLISHED" ]] || fail "Independent QC review did not publish the listing atomically"
-pass "C-21 independent reviewer separation, explicit checklist, and atomic publication are enforced"
+pass "C-21 explicit QC checklist and independent Administrator review publication are enforced"
 
 # C-22 permission withdrawal must atomically unpublish every affected Branch and detach granted permission.
 curl -fsS -b "$TMP/staff.cookies" "$BASE/staff/listings" -o "$TMP/admin-listings.html"; CSRF="$(csrf_from "$TMP/admin-listings.html")"

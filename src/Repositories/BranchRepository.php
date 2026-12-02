@@ -14,7 +14,15 @@ use Bulbula\Domain\ValueObjects\Coordinates;
  */
 final class BranchRepository
 {
-    /** %CATEGORY_IMAGE% is resolved by publicSelect() once the schema allows it. */
+    /**
+     * %CATEGORY_IMAGE% is resolved by publicSelect() once the schema allows it.
+     *
+     * The cover-image subquery deliberately prefers branch-specific media by
+     * sorting on m.branch_id IS NULL (business-wide rows last) instead of
+     * (m.branch_id = br.id) DESC: SQLite refuses to prepare a correlated
+     * subquery whose ORDER BY references the outer query, which took the whole
+     * catalogue down in the SQLite path (BranchQueryTest).
+     */
     private const BASE_PUBLIC_SELECT = "
         SELECT
             br.id AS branch_id,
@@ -88,7 +96,7 @@ final class BranchRepository
                 FROM media_assets m
                 WHERE m.is_active = 1
                   AND (m.branch_id = br.id OR (m.branch_id IS NULL AND m.business_id = br.business_id))
-                ORDER BY (m.branch_id = br.id) DESC, (m.media_type = 'COVER') DESC, m.display_order ASC, m.id ASC
+                ORDER BY (m.branch_id IS NULL) ASC, (m.media_type = 'COVER') DESC, m.display_order ASC, m.id ASC
                 LIMIT 1
             ) AS cover_image_url
         FROM branches br

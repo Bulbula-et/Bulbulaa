@@ -20,11 +20,11 @@ INSERT INTO system_gates (gate_key, decision_ref, is_enabled, config_json) VALUE
 ON DUPLICATE KEY UPDATE updated_at = CURRENT_TIMESTAMP;
 
 -- 2. Staff Users (Operator + Administrators — Gate D-45)
--- Dev password hash corresponds to "BulbulaStaff2026!" (Bcrypt)
+-- Dev password hash corresponds to "BulbulaStaff2026!" (Bcrypt, unique salt per account)
 INSERT INTO staff_users (id, email, full_name, role, password_hash, totp_enabled, is_active) VALUES
-(1, 'admin@bulbula.et',    'Dawit Tadesse (Admin)',  'ADMINISTRATOR', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 1),
-(2, 'operator@bulbula.et', 'Meron Alemu (Operator)', 'OPERATOR',      '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 1),
-(3, 'qc@bulbula.et',       'Yonas Bekele (QC Lead)', 'ADMINISTRATOR', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 1)
+(1, 'admin@bulbula.et',    'Dawit Tadesse (Admin)',  'ADMINISTRATOR', '$2y$10$5kFdREeNtbnrkXeOVwiqlu25LbRXRBx2AMzy5vuVFSQMzyFVW.1ky', 1, 1),
+(2, 'operator@bulbula.et', 'Meron Alemu (Operator)', 'OPERATOR',      '$2y$10$SV0CCrhUjXJmz1EVDQMIFOALdl0lXvN.6HB/5bhbRIb1dtKgyaETq', 1, 1),
+(3, 'qc@bulbula.et',       'Yonas Bekele (QC Lead)', 'ADMINISTRATOR', '$2y$10$fUNDZZbuxYFtlFxGDlYjQ.NIZUVey9s4Ba/X6msCG3ZtQrLRAIbu2', 1, 1)
 ON DUPLICATE KEY UPDATE full_name = VALUES(full_name);
 
 -- 3. Controlled Taxonomy — item families (level 1) and specific categories (level 2)
