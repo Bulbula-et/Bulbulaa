@@ -12,8 +12,14 @@
   const GUARD_MS = 20000;
   const busyForms = new WeakMap();
 
+  function buttonsFor(form) {
+    const inside = Array.from(form.querySelectorAll('button[type="submit"], button:not([type])'));
+    const outside = Array.from(document.querySelectorAll('button[type="submit"][form], button:not([type])[form], input[type="submit"][form]')).filter((control) => control.form === form);
+    return inside.concat(outside);
+  }
+
   function markBusy(form, label) {
-    const buttons = form.querySelectorAll('button[type="submit"], button:not([type])');
+    const buttons = buttonsFor(form);
     buttons.forEach((button) => {
       button.dataset.idleLabel = button.textContent;
       button.textContent = label;
@@ -28,7 +34,7 @@
     const timer = busyForms.get(form);
     if (timer) window.clearTimeout(timer);
     busyForms.delete(form);
-    form.querySelectorAll('button.is-busy').forEach((button) => {
+    buttonsFor(form).forEach((button) => {
       button.classList.remove('is-busy');
       button.removeAttribute('aria-busy');
       if (button.dataset.idleLabel) {

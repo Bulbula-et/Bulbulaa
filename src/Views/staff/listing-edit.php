@@ -93,7 +93,7 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
     <strong>Edit</strong>
   </nav>
 
-  <form action="/staff/listings/<?= $branchId ?>/update" method="POST" class="b-edit__form"
+  <form id="listing-details-form" action="/staff/listings/<?= $branchId ?>/update" method="POST" class="b-edit__form"
         data-listing-form data-busy-label="Saving…"
         data-dirty-warning="Leave this page? Your unsaved edits will be discarded.">
     <?= Csrf::field() ?>
@@ -294,6 +294,26 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
           </div>
         </section>
 
+        <details class="b-edit__card b-edit__card--fold">
+          <summary>Internal record <span>broker note — never shown publicly</span></summary>
+          <div class="b-lst-grid">
+            <div class="b-lst-field b-lst-field--wide">
+              <label class="b-label" for="ed-broker">Broker / agency name <em>optional</em></label>
+              <input id="ed-broker" type="text" name="business_name_en" class="b-input" maxlength="180" value="<?= $v('business_name_en') ?>"<?= $sharedBroker ? ' disabled' : '' ?>>
+              <p class="b-edit__hint">
+                <?= $sharedBroker
+                    ? 'This owner record holds more than one listing, so it is renamed from the record it belongs to rather than from here.'
+                    : 'Leave empty and the record stays named Bulbula Brokers.' ?>
+              </p>
+              <?php if ($sharedBroker): ?>
+                <input type="hidden" name="business_name_en" value="<?= $v('business_name_en') ?>">
+              <?php endif; ?>
+            </div>
+          </div>
+        </details>
+
+        </form>
+
         <section class="b-edit__card" id="photos">
           <h3 class="b-edit__card-title">Photos</h3>
           <p class="b-edit__card-note">
@@ -392,23 +412,6 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
           </p>
         </section>
 
-        <details class="b-edit__card b-edit__card--fold">
-          <summary>Internal record <span>broker note — never shown publicly</span></summary>
-          <div class="b-lst-grid">
-            <div class="b-lst-field b-lst-field--wide">
-              <label class="b-label" for="ed-broker">Broker / agency name <em>optional</em></label>
-              <input id="ed-broker" type="text" name="business_name_en" class="b-input" maxlength="180" value="<?= $v('business_name_en') ?>"<?= $sharedBroker ? ' disabled' : '' ?>>
-              <p class="b-edit__hint">
-                <?= $sharedBroker
-                    ? 'This owner record holds more than one listing, so it is renamed from the record it belongs to rather than from here.'
-                    : 'Leave empty and the record stays named Bulbula Brokers.' ?>
-              </p>
-              <?php if ($sharedBroker): ?>
-                <input type="hidden" name="business_name_en" value="<?= $v('business_name_en') ?>">
-              <?php endif; ?>
-            </div>
-          </div>
-        </details>
       </div>
 
       <aside class="b-edit__rail">
@@ -461,12 +464,11 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
 
     <div class="b-edit__bar">
       <div class="b-edit__bar-actions">
-        <button type="submit" class="b-btn b-btn--primary" data-submit-label="Save changes">Save changes</button>
+        <button type="submit" class="b-btn b-btn--primary" data-submit-label="Save changes" form="listing-details-form">Save changes</button>
         <a class="b-btn b-btn--outline" href="/staff/listings">Cancel</a>
       </div>
       <span class="b-edit__bar-hint">
-        <?= $isLive ? 'Saving returns this listing to QC.' : 'Nothing is published without QC.' ?>
+        <?= $isLive ? 'Saving details returns this listing to QC. Photo actions save separately.' : 'Nothing is published without QC. Photo actions save separately.' ?>
       </span>
     </div>
-  </form>
 </div>
