@@ -110,6 +110,9 @@ return [
     ['GET',  '/staff/listings/{branch_id}/history',  ['Staff\ListingController', 'history'], ['access' => 'authenticated']],            // Append-only listing timeline
     ['POST', '/staff/listings/{branch_id}/media',    ['Staff\ListingController', 'uploadMedia'], ['access' => 'authenticated']],       // C-22 Replace permitted Branch cover
     ['POST', '/staff/listings/{branch_id}/media/{media_id}/remove', ['Staff\ListingController', 'removeMedia'], ['access' => 'authenticated']], // C-22 Audited media removal
+    ['POST', '/staff/listings/{branch_id}/media/{media_id}/cover',  ['Staff\ListingController', 'setCoverMedia'], ['access' => 'authenticated']], // Promote a photo to cover
+    ['POST', '/staff/listings/{branch_id}/media/{media_id}/move',   ['Staff\ListingController', 'moveMedia'],    ['access' => 'authenticated']], // Reorder gallery photos
+    ['POST', '/staff/listings/{branch_id}/media/{media_id}/alt',    ['Staff\ListingController', 'updateMediaAlt'],['access' => 'authenticated']], // Edit photo alt text
     ['POST', '/staff/listings/{branch_id}/permission/revoke', ['Staff\ListingController', 'revokePermission'], ['access' => 'authenticated']], // C-22 Permission withdrawal cleanup
     ['GET',  '/staff/verification',                  ['Staff\VerificationController', 'index'], ['access' => 'authenticated']],        // C-21 Verification & QC queue
     ['POST', '/staff/verification/{branch_id}/qc',   ['Staff\VerificationController', 'recordQc'], ['access' => 'authenticated']],     // C-21 Pass/Fail QC + Publish gate

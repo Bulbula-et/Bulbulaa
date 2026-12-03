@@ -297,7 +297,7 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
         <section class="b-edit__card" id="photos">
           <h3 class="b-edit__card-title">Photos</h3>
           <p class="b-edit__card-note">
-            One cover plus up to <?= (int) $maxPhotos ?> photos per listing. The first photo becomes the cover; every photo appears in the gallery on the public page.
+            One cover plus up to <?= (int) $maxPhotos ?> photos per listing. The first photo is the cover — use “Make cover” or the order controls to change which photo appears first; every photo appears in the gallery on the public page.
           </p>
 
           <?php if (!$gdReady): ?>
@@ -311,17 +311,51 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
             <div class="b-edit__media">
               <?php foreach ($media as $index => $item): ?>
                 <?php $mediaId = (int) ($item['id'] ?? 0); ?>
+                <?php $isCover = $index === 0; ?>
+                <?php $altValue = (string) ($item['alt_text_en'] ?? ''); ?>
                 <figure class="b-edit__media-item">
-                  <span class="b-edit__media-tag"><?= $index === 0 ? 'Cover' : 'Photo ' . ($index + 1) ?></span>
-                  <img src="<?= View::e(View::media((string) ($item['file_path'] ?? ''), true)) ?>" alt="<?= View::e((string) ($item['alt_text_en'] ?? '')) ?>" loading="lazy">
+                  <span class="b-edit__media-tag"><?= $isCover ? 'Cover' : 'Photo ' . ($index + 1) ?></span>
+                  <img src="<?= View::e(View::media((string) ($item['file_path'] ?? ''), true)) ?>" alt="<?= View::e($altValue) ?>" loading="lazy">
                   <figcaption>
                     <span class="b-edit__media-meta"><?= (int) ($item['width_px'] ?? 0) ?>×<?= (int) ($item['height_px'] ?? 0) ?> · <?= View::e((string) ($item['created_at'] ?? '')) ?></span>
+
+                    <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/alt" method="POST" class="b-edit__media-alt">
+                      <?= Csrf::field() ?>
+                      <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+                      <input name="alt_text_en" class="b-input" maxlength="160" required value="<?= View::e($altValue) ?>" placeholder="Describe this photo for screen readers">
+                      <button type="submit" class="b-btn b-btn--outline b-btn--sm">Save description</button>
+                    </form>
+
+                    <div class="b-edit__media-order">
+                      <?php if (!$isCover): ?>
+                        <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/cover" method="POST">
+                          <?= Csrf::field() ?>
+                          <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+                          <button type="submit" class="b-btn b-btn--outline b-btn--sm">Make cover</button>
+                        </form>
+                      <?php endif; ?>
+                      <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/move" method="POST">
+                        <?= Csrf::field() ?>
+                        <input type="hidden" name="direction" value="earlier">
+                        <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+                        <button type="submit" class="b-btn b-btn--outline b-btn--sm" <?= $isCover ? 'disabled' : '' ?>>&lsaquo; Earlier</button>
+                      </form>
+                      <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/move" method="POST">
+                        <?= Csrf::field() ?>
+                        <input type="hidden" name="direction" value="later">
+                        <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
+                        <button type="submit" class="b-btn b-btn--outline b-btn--sm" <?= $index === count($media) - 1 ? 'disabled' : '' ?>>Later &rsaquo;</button>
+                      </form>
+                    </div>
+
                     <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/remove" method="POST" class="b-edit__media-remove"
                           data-confirm="Remove this photo? It disappears from the public page immediately." data-busy-label="Removing…">
                       <?= Csrf::field() ?>
                       <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
-                      <input name="reason" class="b-input" minlength="10" maxlength="500" required placeholder="Reason (kept in the record)">
+                      <input name="reason" class="b-input" minlength="10" maxlength="500" required
+                             placeholder="Reason — at least 10 characters">
                       <button type="submit" class="b-btn b-btn--outline b-btn--sm">Remove photo</button>
+                      <span class="b-edit__media-hint">The reason is kept in the audit record and must be at least 10 characters (e.g. “Replaced with updated professional photos”).</span>
                     </form>
                   </figcaption>
                 </figure>
