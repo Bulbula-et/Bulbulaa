@@ -376,6 +376,37 @@ final class ListingController
         return Response::redirect($returnTo);
     }
 
+    public function setCoverMedia(Request $request): Response
+    {
+        $returnTo = $this->returnTo($request);
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) { Session::flash('error', 'Security token expired.'); return Response::redirect($returnTo); }
+        $staff = $this->staffAuth->currentStaff();
+        $result = $this->mediaLifecycle->setCover((int) $request->param('branch_id', 0), (int) $request->param('media_id', 0), (int) ($staff['id'] ?? 0));
+        Session::flash($result['ok'] ? 'success' : 'error', $result['ok'] ? 'Cover photo updated.' : (string) $result['error']);
+        return Response::redirect($returnTo);
+    }
+
+    public function moveMedia(Request $request): Response
+    {
+        $returnTo = $this->returnTo($request);
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) { Session::flash('error', 'Security token expired.'); return Response::redirect($returnTo); }
+        $staff = $this->staffAuth->currentStaff();
+        $result = $this->mediaLifecycle->movePhoto((int) $request->param('branch_id', 0), (int) $request->param('media_id', 0), (string) $request->input('direction', ''), (int) ($staff['id'] ?? 0));
+        if (!$result['ok']) { Session::flash('error', (string) $result['error']); return Response::redirect($returnTo); }
+        Session::flash('success', isset($result['at_edge']) ? 'That photo is already at that end of the gallery.' : 'Photo order updated.');
+        return Response::redirect($returnTo);
+    }
+
+    public function updateMediaAlt(Request $request): Response
+    {
+        $returnTo = $this->returnTo($request);
+        if (!Csrf::verify((string) $request->input('_csrf', ''))) { Session::flash('error', 'Security token expired.'); return Response::redirect($returnTo); }
+        $staff = $this->staffAuth->currentStaff();
+        $result = $this->mediaLifecycle->updateAltText((int) $request->param('branch_id', 0), (int) $request->param('media_id', 0), (string) $request->input('alt_text_en', ''), (int) ($staff['id'] ?? 0));
+        Session::flash($result['ok'] ? 'success' : 'error', $result['ok'] ? 'Photo description saved.' : (string) $result['error']);
+        return Response::redirect($returnTo);
+    }
+
     public function revokePermission(Request $request): Response
     {
         if (!Csrf::verify((string)$request->input('_csrf',''))) { Session::flash('error','Security token expired.'); return Response::redirect('/staff/listings'); }
