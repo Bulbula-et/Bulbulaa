@@ -60,8 +60,11 @@ final class ReferenceDataService
 
         $path = $path !== null ? trim($path) : null;
         if ($path === '') $path = null;
-        if ($path !== null && !str_starts_with($path, '/media/categories/')) {
-            return ['ok' => false, 'error' => 'The image path is not a category upload.'];
+        if ($path !== null) {
+            $key = \Bulbula\Services\MediaStore::keyFromPath($path);
+            if ($key === null || !str_starts_with($key, 'categories/')) {
+                return ['ok' => false, 'error' => 'The image path is not a category upload.'];
+            }
         }
 
         $previous = (string) ($before['image_path'] ?? '');
@@ -76,13 +79,12 @@ final class ReferenceDataService
         return ['ok' => true, 'image_path' => $path];
     }
 
-    /** Deletes a replaced category image, but only from our own upload directory. */
+    /** Deletes a replaced category image, but only inside the media storage root. */
     private function removeCategoryFile(string $path): void
     {
-        if (!preg_match('#^/media/categories/[1-9][0-9]*/[a-f0-9]{32}\.jpg$#', $path)) return;
-        $root = defined('BULBULA_PUBLIC') ? BULBULA_PUBLIC : dirname(__DIR__, 2) . '/public_html';
-        $file = $root . $path;
-        if (is_file($file)) @unlink($file);
+        $key = \Bulbula\Services\MediaStore::keyFromPath($path);
+        if ($key === null || !str_starts_with($key, 'categories/')) return;
+        \Bulbula\Services\MediaStore::delete($path);
     }
 
     /**

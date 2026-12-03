@@ -23,6 +23,8 @@ final class Config
         'BULBULA_APP_URL'               => 'app.url',
         'BULBULA_APP_SECRET'            => 'app.secret_key',
         'BULBULA_CACHE_REFRESH_TOKEN'   => 'app.cache_refresh_token',
+        'BULBULA_MEDIA_STORAGE_DIR'     => 'media.storage_dir',
+        'BULBULA_MEDIA_URL_TTL'         => 'media.url_ttl_seconds',
         'BULBULA_DB_DRIVER'             => 'database.driver',
         'BULBULA_DB_HOST'               => 'database.host',
         'BULBULA_DB_PORT'               => 'database.port',
@@ -89,7 +91,7 @@ final class Config
             || str_starts_with($key, 'gates.')) {
             return filter_var($value, FILTER_VALIDATE_BOOL);
         }
-        if (in_array($key, ['database.port', 'mail.port', 'security.staff_session_idle_seconds', 'security.staff_session_absolute_seconds', 'security.customer_session_idle_seconds', 'security.customer_session_absolute_seconds'], true)) {
+        if (in_array($key, ['database.port', 'mail.port', 'security.staff_session_idle_seconds', 'security.staff_session_absolute_seconds', 'security.customer_session_idle_seconds', 'security.customer_session_absolute_seconds', 'media.url_ttl_seconds'], true)) {
             return (int) $value;
         }
         return $value;

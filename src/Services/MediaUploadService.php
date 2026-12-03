@@ -7,6 +7,9 @@ namespace Bulbula\Services;
  * Native-PHP/GD image pipeline for cheap shared hosting.
  * Validates actual bytes, decodes and re-encodes to JPEG (stripping metadata),
  * bounds dimensions/pixels, resizes, and writes with a random server filename.
+ *
+ * Files are stored OUTSIDE the webroot via MediaStore (object keys like
+ * 'm:branches/8/<hex>.jpg'); serving goes through the signed /media route.
  */
 final class MediaUploadService
 {
@@ -120,9 +123,15 @@ final class MediaUploadService
         imagecopyresampled($target, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight);
         imagedestroy($source);
 
+        // Media is stored OUTSIDE the webroot. Serving happens through the
+        // signed /media/... front-controller route (see MediaController), never
+        // by direct static file access.
         $folder = preg_replace('/[^a-z]/', '', strtolower($folder)) ?: 'branches';
-        $relativeDir = 'media/' . $folder . '/' . $ownerId;
-        $absoluteDir = (defined('BULBULA_PUBLIC') ? BULBULA_PUBLIC : dirname(__DIR__, 2) . '/public_html') . '/' . $relativeDir;
+        if (!in_array($folder, ['branches', 'categories', 'businesses'], true)) {
+            $folder = 'branches';
+        }
+        $ownerId = max(1, $ownerId);
+        $absoluteDir = MediaStore::root() . '/' . $folder . '/' . $ownerId;
         if (!is_dir($absoluteDir) && !@mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
             imagedestroy($target);
             return ['ok' => false, 'error' => 'Media storage directory is unavailable.'];
@@ -144,7 +153,7 @@ final class MediaUploadService
         $size = filesize($final);
         return [
             'ok' => true,
-            'file_path' => '/' . $relativeDir . '/' . $filename,
+            'file_path' => MediaStore::reference($folder . '/' . $ownerId . '/' . $filename),
             'width' => $width,
             'height' => $height,
             'size' => $size === false ? 0 : $size,
@@ -154,40 +163,23 @@ final class MediaUploadService
 
     public function deleteProcessed(string $publicPath): bool
     {
-        $absolute=$this->absolutePath($publicPath);
-        if ($absolute===null || !is_file($absolute)) return $absolute!==null;
-        return @unlink($absolute);
+        return MediaStore::delete($publicPath);
     }
 
-    /** Move public media outside the webroot before its database record is disabled. */
+    /** Move a stored object into the hidden quarantine area before its database record is disabled. */
     public function quarantine(string $publicPath): ?array
     {
-        $original=$this->absolutePath($publicPath);
-        if ($original===null || !is_file($original)) return null;
-        $dir=dirname(__DIR__,2).'/storage/media_quarantine';
-        if (!is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) return null;
-        $quarantined=$dir.'/'.bin2hex(random_bytes(20)).'.jpg';
-        if (!@rename($original,$quarantined)) return null;
-        return ['original'=>$original,'quarantined'=>$quarantined];
+        return MediaStore::quarantine($publicPath);
     }
 
     public function restoreQuarantine(array $token): bool
     {
-        $from=(string)($token['quarantined']??'');$to=(string)($token['original']??'');
-        return $from!=='' && $to!=='' && is_file($from) && @rename($from,$to);
+        return MediaStore::restoreQuarantine($token);
     }
 
     public function purgeQuarantine(array $token): bool
     {
-        $path=(string)($token['quarantined']??'');
-        return $path!=='' && (!is_file($path) || @unlink($path));
-    }
-
-    private function absolutePath(string $publicPath): ?string
-    {
-        if (!preg_match('#^/media/branches/[0-9]+/[a-f0-9]{32}\.jpg$#',$publicPath)) return null;
-        $root=defined('BULBULA_PUBLIC')?BULBULA_PUBLIC:dirname(__DIR__,2).'/public_html';
-        return $root.$publicPath;
+        return MediaStore::purgeQuarantine($token);
     }
 
     private function uploadError(int $error): string

@@ -1,0 +1,8 @@
+# Defence in depth: if a web root were ever pointed at the project root,
+# nothing under storage/ may be served. (storage/ is not part of the app's
+# public document tree in any supported deployment.)
+Options -Indexes
+Require all denied
+<IfModule !mod_authz_core.c>
+  deny from all
+</IfModule>

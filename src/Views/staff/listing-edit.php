@@ -313,7 +313,7 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
                 <?php $mediaId = (int) ($item['id'] ?? 0); ?>
                 <figure class="b-edit__media-item">
                   <span class="b-edit__media-tag"><?= $index === 0 ? 'Cover' : 'Photo ' . ($index + 1) ?></span>
-                  <img src="<?= View::e((string) ($item['file_path'] ?? '')) ?>" alt="<?= View::e((string) ($item['alt_text_en'] ?? '')) ?>" loading="lazy">
+                  <img src="<?= View::e(View::media((string) ($item['file_path'] ?? ''), true)) ?>" alt="<?= View::e((string) ($item['alt_text_en'] ?? '')) ?>" loading="lazy">
                   <figcaption>
                     <span class="b-edit__media-meta"><?= (int) ($item['width_px'] ?? 0) ?>×<?= (int) ($item['height_px'] ?? 0) ?> · <?= View::e((string) ($item['created_at'] ?? '')) ?></span>
                     <form action="/staff/listings/<?= $branchId ?>/media/<?= $mediaId ?>/remove" method="POST" class="b-edit__media-remove"

@@ -28,6 +28,7 @@ return [
     ['GET',  '/policies/{policy_slug}',              ['Public\PolicyPageController', 'show']],          // C-18 Review, Sponsorship, Privacy policies
     ['GET',  '/sitemap.xml',                         ['Public\PolicyPageController', 'sitemap']],       // C-37 Dynamic XML Sitemap for SEO
     ['GET',  '/robots.txt',                           ['Public\PolicyPageController', 'robots']],        // C-37 Origin-aware crawl rules
+    ['GET',  '/media/{folder}/{owner}/{file}',        ['Public\MediaController', 'show']],                // Stored-media delivery (signed or public)
 
     // =========================================================================
     // 2. CUSTOMER ACCOUNT ROUTES (C-13, C-14, C-30 to C-36)

@@ -1,11 +1,10 @@
+# User-uploaded media no longer lives here. Everything under this directory is
+# legacy deployment data staged for tools/media_migrate.php; the application
+# serves photos through the signed /media/... route backed by storage/media.
+# Until the migration tool has been run on a deployment, those bytes are not
+# linked by anything and must not be fetchable.
 Options -Indexes
-<FilesMatch "\.(php|phtml|phar|cgi|pl|py|sh|htaccess)$">
-  Require all denied
-</FilesMatch>
-<IfModule mod_php.c>
-  php_flag engine off
-</IfModule>
-<IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-  Header set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'none'; sandbox"
+Require all denied
+<IfModule !mod_authz_core.c>
+  deny from all
 </IfModule>

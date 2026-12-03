@@ -112,6 +112,14 @@ if ($env !== 'production' && !$isLocalHost) {
     check('deployment profile', true, $env);
 }
 
+/* 3b. Media storage -------------------------------------------------------- */
+// User-uploaded media lives outside the webroot and is streamed through the
+// signed /media route; a writable storage root is mandatory for uploads.
+$mediaRoot = \Bulbula\Services\MediaStore::root();
+check('media storage root writable',
+    (is_dir($mediaRoot) && is_writable($mediaRoot)) || (@mkdir($mediaRoot, 0755, true) && is_writable($mediaRoot)),
+    $mediaRoot);
+
 /* 4. Database -------------------------------------------------------------- */
 $pdo = null;
 try {
@@ -142,6 +150,19 @@ if ($pdo !== null) {
     $missing = array_values(array_diff($requiredTables, $present));
     check('all ' . count($requiredTables) . ' application tables', $missing === [],
         $missing === [] ? count($present) . ' tables found' : 'missing: ' . implode(', ', $missing));
+
+    $legacyMedia = 0;
+    try {
+        $legacyMedia += (int) $pdo->query("SELECT COUNT(*) FROM media_assets WHERE file_path LIKE '/media/%'")->fetchColumn();
+    } catch (Throwable $e) { /* table may differ on an older schema */ }
+    try {
+        $legacyMedia += (int) $pdo->query("SELECT COUNT(*) FROM categories WHERE image_path LIKE '/media/%'")->fetchColumn();
+    } catch (Throwable $e) { /* categories.image_path may not exist yet */ }
+    check('media paths migrated to storage keys', $legacyMedia === 0,
+        $legacyMedia === 0
+            ? 'all references use m: keys'
+            : $legacyMedia . ' row(s) still reference legacy /media/ paths — run: php tools/media_migrate.php --apply',
+        true);
 
     // Schema truth: the applied set is compared with the shipped files. This is
     // the check that would have caught the unloadable category-image migration,

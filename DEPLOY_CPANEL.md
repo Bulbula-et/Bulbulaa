@@ -145,7 +145,20 @@ Example local overlay:
 
 > **Zero-Restart Guarantee:** `Bulbula\Core\Config` reloads the tracked defaults, ignored local overlay, and server environment on each request. The Staff Settings page updates the local overlay using a locked temporary file plus atomic rename.
 
-Supported production environment variables include `BULBULA_APP_ENV`, `BULBULA_APP_DEBUG`, `BULBULA_APP_URL`, `BULBULA_APP_SECRET`, `BULBULA_DB_*`, `BULBULA_STAFF_LOGIN_REQUIRED`, `BULBULA_GOOGLE_CLIENT_*`, `BULBULA_TELEGRAM_BOT_*`, and `BULBULA_MAIL_*`. See `src/Core/Config.php` for the exact mapping.
+Supported production environment variables include `BULBULA_APP_ENV`, `BULBULA_APP_DEBUG`, `BULBULA_APP_URL`, `BULBULA_APP_SECRET`, `BULBULA_DB_*`, `BULBULA_STAFF_LOGIN_REQUIRED`, `BULBULA_GOOGLE_CLIENT_*`, `BULBULA_TELEGRAM_BOT_*`, `BULBULA_MAIL_*`, `BULBULA_MEDIA_STORAGE_DIR` and `BULBULA_MEDIA_URL_TTL`. See `src/Core/Config.php` for the exact mapping.
+
+---
+
+## 4b. Media Storage (uploaded photos)
+
+User-uploaded images are **not** served from the web root. The application writes them to `storage/media/<folder>/<id>/<random>.jpg` (override with `BULBULA_MEDIA_STORAGE_DIR`, e.g. an absolute path outside the app) and streams them through `/media/<folder>/<id>/<name>.jpg`, which enforces visibility rules and signed, expiring URLs. See **`docs/MEDIA_ARCHITECTURE.md`** for the full design, the threat model and the rollback procedure.
+
+**Deploy order matters once, on first rollout of this change:**
+
+1. Upload the new files and do the usual `git pull`.
+2. Run `php tools/media_migrate.php` (dry run), then `php tools/media_migrate.php --apply` — this moves the existing `public_html/media/**` photos into `storage/media/**` and rewrites `media_assets.file_path` / `categories.image_path` to object keys. It is idempotent; re-run until it reports zero moves.
+3. Confirm `php tools/healthcheck.php` passes.
+4. Open a listing-edit page: photos must render. `public_html/media/` can then be emptied manually (keep the directory and its deny-all `.htaccess`).
 
 ---
 

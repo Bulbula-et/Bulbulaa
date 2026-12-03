@@ -9,6 +9,10 @@ Options -Indexes -MultiViews
     # Block access to hidden dotfiles (.git, .env, .htaccess)
     RewriteRule (^\.|/\.) - [F,L]
 
+    # User-uploaded media is always delivered by the application: it enforces
+    # visibility rules and signed, expiring URLs. Never serve it statically.
+    RewriteRule ^media/ index.php [QSA,L]
+
     # Serve existing static assets (/assets/*, /media/*, robots.txt) directly
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^ - [L]
