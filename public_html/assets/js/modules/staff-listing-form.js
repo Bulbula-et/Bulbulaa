@@ -15,7 +15,7 @@
   const form = document.querySelector('[data-listing-form]');
   if (!form) return;
 
-  const submitButton = form.querySelector('[data-submit-label]');
+  const submitButton = form.querySelector('[data-submit-label]') || (form.id ? document.querySelector('[data-submit-label][form="' + form.id + '"]') : null);
   let dirty = false;
 
   const holderOf = (input) => input.closest('.b-lst-field') || input.closest('label') || input.parentElement;
@@ -103,7 +103,7 @@
   });
 
   form.addEventListener('submit', (event) => {
-    const firstInvalid = form.checkValidity() ? null : form.querySelector(':invalid');
+    const firstInvalid = form.checkValidity() ? null : (Array.from(form.elements).find((candidate) => typeof candidate.checkValidity === 'function' && !candidate.checkValidity()) || null);
 
     if (firstInvalid) {
       event.preventDefault();
