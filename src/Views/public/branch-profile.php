@@ -25,7 +25,7 @@ foreach (($b['media'] ?? []) as $photoRow) {
         'src'   => View::media($photoPath),
         'label' => trim((string) ($photoRow['alt_text_en'] ?? '')) ?: (string) ($b['branch_name_en'] ?? 'Listing photo'),
     ];
-    if (count($photoSlides) >= 5) break;
+    if (count($photoSlides) >= 12) break;
 }
 $coverImg       = $photoSlides !== [] ? (string) $photoSlides[0]['src'] : View::branchImage($b);
 $price          = ListingPrice::fromRow($b);
@@ -112,31 +112,87 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
       <div class="b-alert b-alert--error"><?= View::e((string) $flashError) ?></div>
     <?php endif; ?>
 
-    <!-- Cloned Details Hero Card with Large Rounded Visual & Interactive 3-Photo Carousel Dots -->
+    <!-- Listing Photo Gallery with accessible slider + full-screen zoom viewer -->
     <?php
       $catImg  = View::categoryImageFor(['image_path' => $b['primary_category_image'] ?? '', 'slug' => $b['primary_category_slug'] ?? '']);
       $areaImg = View::areaImage((string) ($b['area_slug'] ?? ''));
+      $listingName = (string) ($b['branch_name_en'] ?? 'Listing');
       $gallerySlides = $photoSlides !== [] ? $photoSlides : [
-          ['src' => $coverImg, 'label' => ($b['branch_name_en'] ?? 'Branch') . ' — Main View'],
+          ['src' => $coverImg, 'label' => $listingName . ' — Main View'],
           ['src' => $catImg,   'label' => ($b['primary_category_name_en'] ?? 'Category') . ' — Interior'],
           ['src' => $areaImg,  'label' => ($b['area_name_en'] ?? 'Bole Bulbula') . ' — Corridor'],
       ];
+      $slideCount = count($gallerySlides);
     ?>
     <div class="b-profile-header">
-      <div style="position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 21 / 9; max-height: 310px; background: var(--orange-50); margin-bottom: var(--space-5);" data-profile-gallery>
-        <img src="<?= View::e($coverImg) ?>" alt="<?= View::e($b['branch_name_en'] ?? '') ?>" data-gallery-main-img style="width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 180ms ease; cursor: pointer;">
-        <span data-gallery-caption style="position: absolute; top: 0.75rem; left: 0.75rem; background: rgba(17,19,21,0.62); color: #FFFFFF; font-size: 0.72rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px; backdrop-filter: blur(6px);">
-          <?= View::e($gallerySlides[0]['label']) ?>
-        </span>
-        <div style="position: absolute; bottom: 0.75rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.45rem; background: rgba(17,19,21,0.48); padding: 0.32rem 0.7rem; border-radius: 999px; backdrop-filter: blur(6px);">
+      <div class="b-gallery" data-profile-gallery aria-label="Listing photos">
+        <div class="b-gallery__stage" data-gallery-stage>
+          <button type="button" class="b-gallery__open" data-gallery-open aria-label="Open enlarged photo viewer">
+            <img class="b-gallery__image" src="<?= View::e($gallerySlides[0]['src']) ?>" alt="<?= View::e($gallerySlides[0]['label']) ?>" data-gallery-main-img loading="eager">
+          </button>
+          <?php if ($slideCount > 1): ?>
+            <button type="button" class="b-gallery__nav b-gallery__nav--prev" data-gallery-prev aria-label="Show previous photo">&lsaquo;</button>
+            <button type="button" class="b-gallery__nav b-gallery__nav--next" data-gallery-next aria-label="Show next photo">&rsaquo;</button>
+          <?php endif; ?>
+          <span class="b-gallery__caption" data-gallery-caption><?= View::e($gallerySlides[0]['label']) ?></span>
+          <span class="b-gallery__counter" data-gallery-counter>1 / <?= (int) $slideCount ?></span>
+          <button type="button" class="b-gallery__expand" data-gallery-open aria-label="Open full-screen photo viewer">
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M16 21h5v-5"/></svg>
+            <span>View</span>
+          </button>
+        </div>
+        <div class="b-gallery__thumbs" data-gallery-thumbs aria-label="Photo thumbnails">
           <?php foreach ($gallerySlides as $idx => $slide): ?>
             <button type="button"
+                    class="b-gallery__thumb<?= $idx === 0 ? ' is-active' : '' ?>"
                     data-gallery-dot="<?= $idx ?>"
                     data-gallery-src="<?= View::e($slide['src']) ?>"
                     data-gallery-label="<?= View::e($slide['label']) ?>"
                     aria-label="View photo <?= $idx + 1 ?>"
-                    style="width: 9px; height: 9px; border-radius: 50%; border: none; padding: 0; cursor: pointer; background: <?= $idx === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.45)' ?>;"></button>
+                    aria-current="<?= $idx === 0 ? 'true' : 'false' ?>">
+              <img src="<?= View::e($slide['src']) ?>" alt="" loading="lazy">
+            </button>
           <?php endforeach; ?>
+        </div>
+      </div>
+
+      <!-- Full-screen photo viewer: zoom, pan, swipe/keys, thumbnails -->
+      <div class="b-lightbox" data-gallery-lightbox role="dialog" aria-modal="true" aria-labelledby="gallery-lightbox-title" hidden>
+        <button type="button" class="b-lightbox__backdrop" data-gallery-close aria-label="Close photo viewer"></button>
+        <div class="b-lightbox__panel" role="document">
+          <header class="b-lightbox__topbar">
+            <div>
+              <div class="b-lightbox__eyebrow" id="gallery-lightbox-title">Photo viewer</div>
+              <div class="b-lightbox__count" data-lightbox-counter>1 / <?= (int) $slideCount ?></div>
+            </div>
+            <div class="b-lightbox__tools" aria-label="Zoom controls">
+              <button type="button" class="b-lightbox__tool" data-zoom-out aria-label="Zoom out">&minus;</button>
+              <button type="button" class="b-lightbox__tool b-lightbox__tool--pct" data-zoom-reset aria-label="Reset zoom">100%</button>
+              <button type="button" class="b-lightbox__tool" data-zoom-in aria-label="Zoom in">+</button>
+              <button type="button" class="b-lightbox__tool" data-gallery-close aria-label="Close viewer">&times;</button>
+            </div>
+          </header>
+          <div class="b-lightbox__viewport" data-lightbox-viewport tabindex="0" aria-label="Photo viewer. Use left and right arrows to change photos, plus and minus to zoom, zero to reset zoom, Escape to close.">
+            <img class="b-lightbox__image" data-lightbox-image src="<?= View::e($gallerySlides[0]['src']) ?>" alt="<?= View::e($gallerySlides[0]['label']) ?>" draggable="false">
+          </div>
+          <footer class="b-lightbox__footer">
+            <button type="button" class="b-lightbox__nav" data-lightbox-prev aria-label="Previous photo">&lsaquo; Previous</button>
+            <div class="b-lightbox__thumbs" data-lightbox-thumbs aria-label="Photo thumbnails">
+              <?php foreach ($gallerySlides as $idx => $slide): ?>
+                <button type="button"
+                        class="b-lightbox__thumb<?= $idx === 0 ? ' is-active' : '' ?>"
+                        data-gallery-dot="<?= $idx ?>"
+                        data-gallery-src="<?= View::e($slide['src']) ?>"
+                        data-gallery-label="<?= View::e($slide['label']) ?>"
+                        aria-label="View photo <?= $idx + 1 ?>"
+                        aria-current="<?= $idx === 0 ? 'true' : 'false' ?>">
+                  <img src="<?= View::e($slide['src']) ?>" alt="" loading="lazy">
+                </button>
+              <?php endforeach; ?>
+            </div>
+            <button type="button" class="b-lightbox__nav" data-lightbox-next aria-label="Next photo">Next &rsaquo;</button>
+          </footer>
+          <p class="b-lightbox__caption" data-lightbox-caption><?= View::e($gallerySlides[0]['label']) ?></p>
         </div>
       </div>
 
@@ -385,7 +441,7 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
         <div class="b-card" style="padding: var(--space-5);">
           <h2 style="font-size: var(--text-lg); margin-bottom: var(--space-2);">Report an Update</h2>
           <p style="font-size: var(--text-xs); margin-bottom: var(--space-4);">
-            Notice a changed phone number, updated hours, or relocation? Let our operations team know so we can re-verify this branch.
+            Notice a changed price, phone number, availability, sold/rented status, or location? Let our operations team know so we can re-verify this listing.
           </p>
 
           <form action="/reports/submit" method="POST" style="display: flex; flex-direction: column; gap: var(--space-3);">
@@ -395,16 +451,16 @@ if ((int) ($b['published_review_count'] ?? 0) > 0 && $b['published_rating_avg'] 
             <div>
               <label class="b-label" for="rep-type">What needs updating?</label>
               <select id="rep-type" name="issue_type" class="b-select" required>
-                <option value="wrong_hours">Details changed</option>
-                <option value="wrong_phone">Phone Number Unreachable</option>
+                <option value="wrong_details">Price or Details Changed</option>
+                <option value="wrong_phone">Phone Number Wrong or Unreachable</option>
                 <option value="wrong_pin">Location / Landmark Correction</option>
-                <option value="closed_branch">Branch Closed or Relocated</option>
-                <option value="other">Other Correction</option>
+                <option value="closed_branch">Listing Sold, Rented or Withdrawn</option>
+                <option value="other">Other Listing Correction</option>
               </select>
             </div>
             <div>
               <label class="b-label" for="rep-desc">Details</label>
-              <textarea id="rep-desc" name="description" class="b-textarea" placeholder="What should our team verify?" required></textarea>
+              <textarea id="rep-desc" name="description" class="b-textarea" placeholder="What should our team verify — price, availability, phone, location, photos?" required></textarea>
             </div>
             <div>
               <label class="b-label" for="rep-contact">Your Phone or Telegram (Optional)</label>
