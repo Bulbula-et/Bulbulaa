@@ -37,6 +37,7 @@ $flashError   = Session::flash('error');
   <link rel="stylesheet" href="<?= View::asset('css/components.css') ?>">
   <?php if (($canonicalUrl ?? '') === '/account'): ?><link rel="stylesheet" href="<?= View::asset('css/account-settings.css') ?>"><?php endif; ?>
   <link rel="stylesheet" href="<?= View::asset('css/futuristic.css') ?>">
+  <?php if (str_starts_with((string) ($canonicalUrl ?? ''), '/b/')): ?><link rel="stylesheet" href="<?= View::asset('css/gallery-lightbox.css') ?>"><?php endif; ?>
   <?php if (in_array(($canonicalUrl ?? ''), ['/auth/register','/auth/reset-password','/account'], true)): ?><link rel="stylesheet" href="<?= View::asset('css/password-feedback.css') ?>"><?php endif; ?>
 </head>
 <body class="b-app-shell" data-telegram-auth-csrf="<?= View::e(\Bulbula\Core\Csrf::token()) ?>" data-telegram-account="<?= !empty($customer) ? 'yes' : 'no' ?>">
@@ -88,6 +89,7 @@ $flashError   = Session::flash('error');
   <script src="<?= View::asset('js/modules/nearby.js') ?>" defer></script>
   <script src="<?= View::asset('js/modules/modal-drawer.js') ?>" defer></script>
   <script src="<?= View::asset('js/modules/branch-switcher.js') ?>" defer></script>
+  <?php if (str_starts_with((string) ($canonicalUrl ?? ''), '/b/')): ?><script src="<?= View::asset('js/modules/gallery-lightbox.js') ?>" defer></script><?php endif; ?>
   <script src="<?= View::asset('js/modules/save-toggle.js') ?>" defer></script>
   <?php if (($canonicalUrl ?? '') === '/account'): ?><script src="<?= View::asset('js/modules/account-settings.js') ?>" defer></script><?php endif; ?>
 </body>
