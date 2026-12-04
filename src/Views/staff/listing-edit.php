@@ -394,9 +394,10 @@ $on  = static fn(string $key): string => !empty($values[$key]) ? ' checked' : ''
             <?= Csrf::field() ?>
             <input type="hidden" name="return_to" value="/staff/listings/<?= $branchId ?>/edit">
             <input type="hidden" name="MAX_FILE_SIZE" value="<?= (int) min(8388608, $uploadLimits['file'] ?: 8388608) ?>">
-            <div class="b-lst-field">
+            <div class="b-lst-field" data-image-drop-zone>
               <label class="b-label" for="ed-photo">Photos <em>JPEG, PNG or WebP · <?= View::e($fileLimitLabel) ?> each · up to <?= (int) $maxPhotos ?> in total</em></label>
-              <input id="ed-photo" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple required class="b-input">
+              <input id="ed-photo" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple required class="b-input" data-image-drop>
+              <span class="b-drop-hint">Or drag photos onto this box, or paste a screenshot with Ctrl+V / ⌘V.</span>
             </div>
             <div class="b-lst-field">
               <label class="b-label" for="ed-alt">Alternative text <em>optional — defaults to the listing title</em></label>

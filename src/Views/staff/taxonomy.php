@@ -58,7 +58,7 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
     $html .= '<label><span>Search aliases <em>one per line</em></span><textarea class="b-input" name="aliases" rows="2">' . View::e($aliasText($row['aliases'] ?? [])) . '</textarea></label>';
 
     // Cover image: upload, preview and an explicit way to fall back to stock art.
-    $html .= '<div class="b-tax-image">';
+    $html .= '<div class="b-tax-image" data-image-drop-zone>';
     if (!$imageColumnReady) {
         $html .= '<p class="b-tax-image__blocked"><strong>Cover images need a database update.</strong>'
             . 'Run <code>php database/migrate.php migrate</code> on the server, then reload this page. '
@@ -68,8 +68,8 @@ $renderEdit = static function (array $row, bool $isChild) use ($categories, $ali
             $html .= '<img src="' . View::e(View::media((string) $row['image_path'], true)) . '" alt="" class="b-tax-image__preview">';
             $html .= '<label class="b-tax-menu__check"><input type="checkbox" name="remove_image" value="1"> <span>Remove this image and use the default artwork</span></label>';
         }
-        $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input"></label>';
-        $html .= '<p class="b-tax-image__hint">Shown on the home page, category cards and the category banner. New images are resized automatically.</p>';
+        $html .= '<label><span>Cover image <em>JPEG, PNG or WebP · max 8 MB</em></span><input type="file" name="category_image" accept="image/jpeg,image/png,image/webp" class="b-input" data-image-drop></label>';
+        $html .= '<p class="b-tax-image__hint">Shown on the home page, category cards and the category banner. New images are resized automatically. You can also drag an image onto this box or paste one with Ctrl+V / ⌘V.</p>';
     }
     $html .= '</div>';
 
