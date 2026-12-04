@@ -66,7 +66,7 @@ $hasFilters = array_filter(
     <span class="b-lst-onboard__pill">Your own check, under your name</span>
   </summary>
 
-  <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-busy-label="Recording listing…" data-dirty-warning="Discard this listing? Your details have not been saved.">
+  <form action="/staff/listings/create" method="POST" enctype="multipart/form-data" class="b-lst-form" data-listing-form data-busy-label="Recording listing…" data-dirty-warning="Discard this listing? Your details have not been saved.">
     <?= Csrf::field() ?>
 
     <?php if ($listingError !== ''): ?>
