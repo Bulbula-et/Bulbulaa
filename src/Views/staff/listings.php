@@ -61,9 +61,9 @@ $hasFilters = array_filter(
     </span>
     <span class="b-lst-onboard__text">
       <strong>Record a listing</strong>
-      <span><?= $listingError !== '' ? 'Your draft is still here — fix the highlighted field and save again.' : "Only the listing facts are required. Broker, address and authority details are optional internal notes; nothing reaches the public site until QC passes." ?></span>
+      <span><?= $listingError !== '' ? 'Your draft is still here — fix the highlighted field and save again.' : "Only the listing facts are required. Broker, address and authority details are optional internal notes; publish immediately or queue for review — the four checks are recorded under your name." ?></span>
     </span>
-    <span class="b-lst-onboard__pill">QC before publication</span>
+    <span class="b-lst-onboard__pill">Your own check, under your name</span>
   </summary>
 
   <form action="/staff/listings/create" method="POST" class="b-lst-form" data-listing-form data-busy-label="Recording listing…" data-dirty-warning="Discard this listing? Your details have not been saved.">
@@ -281,9 +281,19 @@ $hasFilters = array_filter(
       </div>
     </details>
 
+    <fieldset class="b-lst-group" data-image-drop-zone>
+      <legend>Photos</legend>
+      <div class="b-lst-field b-lst-field--wide">
+        <label class="b-label" for="lst-photos">Listing photos <em>JPEG, PNG or WebP · at least one is required to publish</em></label>
+        <input id="lst-photos" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple class="b-input" data-image-drop>
+        <span class="b-drop-hint">Drag photos onto this box, or paste a screenshot with Ctrl+V / ⌘V. Photos can also be added or replaced later from the listing's edit page.</span>
+      </div>
+    </fieldset>
+
     <div class="b-lst-form__actions">
       <button type="submit" class="b-btn b-btn--primary b-btn--sm" data-submit-label="Record listing &amp; queue for QC">Record listing &amp; queue for QC</button>
-      <span class="b-lst-form__hint">Saved as a draft listing — nothing is published until QC passes.</span>
+      <button type="submit" name="publish_now" value="1" class="b-btn b-btn--outline b-btn--sm" data-submit-label="Save &amp; publish now">Save &amp; publish now</button>
+      <span class="b-lst-form__hint">Queueing saves a draft; "Save &amp; publish now" puts it live in the same click — the four checks are recorded under your name, so no second reviewer is needed.</span>
     </div>
   </form>
 </details>

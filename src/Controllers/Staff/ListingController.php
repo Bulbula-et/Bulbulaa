@@ -142,9 +142,18 @@ final class ListingController
             return Response::redirect('/staff/listings');
         }
 
+        // A body bigger than post_max_size arrives empty, which would otherwise
+        // look like a failed save with every field blank.
+        if ($this->postTooLarge()) {
+            $limits = MediaUploadService::limits();
+            Session::flash('error', 'That upload is larger than this server accepts (about ' . $this->mbLabel($limits['request']) . ' per upload). Record the listing without photos, then add them from the listing editor.');
+            return Response::redirect('/staff/listings#record-listing');
+        }
+
         $staff = $this->staffAuth->currentStaff();
+        $staffId = (int) ($staff['id'] ?? 0);
         $input = (array) $request->input();
-        $result = (new \Bulbula\Services\ListingOnboardingService())->onboard($input, (int) ($staff['id'] ?? 0));
+        $result = (new \Bulbula\Services\ListingOnboardingService())->onboard($input, $staffId);
         if (!$result['ok']) {
             // Never throw away what the operator typed: hand it back to the form.
             unset($input['_csrf']);
@@ -154,8 +163,52 @@ final class ListingController
             return Response::redirect('/staff/listings#record-listing');
         }
 
-        Session::flash('success', 'Listing recorded and queued for quality control.');
+        $branchId = (int) ($result['branch_id'] ?? 0);
+        $photoNote = $this->attachChosenPhotos($branchId, $request, $staffId);
+
+        // "Save & publish now": the same operator who recorded the listing may
+        // publish it straight away. publishFromRegister stores the four checks
+        // as a controlled self-review under this operator's name, so no second
+        // reviewer is ever required; a blocked publication still keeps the saved
+        // record and explains exactly what is missing.
+        if ((string) $request->input('publish_now', '') === '1') {
+            $published = $this->listingOps->publishFromRegister($branchId, $staffId);
+            if (!empty($published['ok']) && !empty($published['published'])) {
+                Session::flash('success', 'Listing #' . $branchId . ' recorded and published — it is live on the website now.' . $photoNote);
+                return Response::redirect('/staff/listings');
+            }
+            $reason = implode(' ', (array) ($published['violations'] ?? $published['errors'] ?? ['the listing does not meet the publication rules yet.']));
+            Session::flash('error', 'Listing #' . $branchId . ' was saved, but publication is blocked: ' . $reason . ' Add the missing detail, then use Publish on the listing row.' . $photoNote);
+            return Response::redirect('/staff/listings');
+        }
+
+        Session::flash('success', 'Listing recorded and queued for quality control.' . $photoNote);
         return Response::redirect('/staff/listings');
+    }
+
+    /**
+     * Photos chosen in the record form ride the same lifecycle service the edit
+     * screen uses, so the 12-photo cap, MIME checks and cover rule are identical.
+     * A rejected photo never loses the saved listing; it is reported in the flash.
+     */
+    private function attachChosenPhotos(int $branchId, Request $request, int $staffId): string
+    {
+        $files = MediaUploadService::normaliseUploads('branch_images');
+        if ($files === []) return '';
+
+        $media = $this->mediaLifecycle->addPhotos($branchId, $files, '', $staffId);
+        $added = (int) ($media['added'] ?? 0);
+        $note = '';
+        if ($added > 0) {
+            $note = sprintf(' %d photo%s added.', $added, $added === 1 ? '' : 's');
+        }
+        $errors = array_values(array_filter((array) ($media['errors'] ?? []), static fn($m): bool => is_string($m) && $m !== ''));
+        if ($errors !== []) {
+            $note .= ' Skipped: ' . implode(' ', array_slice($errors, 0, 3));
+        } elseif ($added === 0 && !empty($media['error'])) {
+            $note .= ' ' . (string) $media['error'];
+        }
+        return $note;
     }
 
     /**
