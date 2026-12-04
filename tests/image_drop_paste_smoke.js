@@ -1,7 +1,7 @@
 // Dependency-free runtime smoke tests for js/modules/image-drop-paste.js.
-// These mocks are not a real browser; they verify the staging contract only:
-// dropped/pasted files are merged into the input's selection, a change event
-// fires, and nothing is prevented or staged when it should not be.
+// These mocks are not a real browser; they verify the dropzone contract only:
+// dropped/pasted files are merged into the input's selection, previews render
+// from that selection, and nothing is prevented or staged when it should not be.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,9 +12,13 @@ const code = fs.readFileSync(path.join(__dirname, '../public_html/assets/js/modu
 function makeElement(tag) {
   const listeners = {};
   const classes = new Set();
-  return {
+  const children = [];
+  let inner = '';
+  const element = {
     tagName: tag,
     open: true,
+    hidden: false,
+    children,
     classList: {
       add: (c) => classes.add(c),
       remove: (c) => classes.delete(c),
@@ -23,11 +27,18 @@ function makeElement(tag) {
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
     dispatch(type, event) { (listeners[type] || []).slice().forEach((fn) => fn(event)); },
     dispatchEvent(event) { this.dispatch(event.type, event); return true; },
+    appendChild(child) { children.push(child); return child; },
+    setAttribute() {},
     _classes: classes
   };
+  Object.defineProperty(element, 'innerHTML', {
+    get: () => inner,
+    set: (value) => { inner = value; if (value === '') children.length = 0; }
+  });
+  return element;
 }
 
-const makeFile = (name, type) => ({ name, type, size: 1024 });
+const makeFile = (name, type, size) => ({ name, type, size: size || 1024 });
 
 function dragEvent(types, files) {
   return {
@@ -57,6 +68,15 @@ class FakeDataTransfer {
   }
 }
 
+function makeZone() {
+  const zone = makeElement('div');
+  const thumbs = makeElement('ul');
+  thumbs.hidden = true; // matches the hidden attribute in the view markup
+  zone._thumbs = thumbs;
+  zone.querySelector = (selector) => (selector === '[data-dropzone-thumbs]' ? thumbs : null);
+  return zone;
+}
+
 function makeInput({ dialog = null, zone = null, existing = [] } = {}) {
   const input = makeElement('input');
   input.type = 'file';
@@ -67,6 +87,8 @@ function makeInput({ dialog = null, zone = null, existing = [] } = {}) {
     if (selector === '[data-image-drop-zone]') return zone;
     return null;
   };
+  input.clicks = 0;
+  input.click = () => { input.clicks += 1; };
   input.changes = 0;
   input.addEventListener('change', () => { input.changes += 1; });
   return input;
@@ -82,6 +104,7 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
     },
     addEventListener(type, fn) { (docListeners[type] = docListeners[type] || []).push(fn); },
     dispatch(type, event) { (docListeners[type] || []).slice().forEach((fn) => fn(event)); },
+    createElement: (tag) => makeElement(tag),
     _docListeners: docListeners
   };
   const context = {
@@ -101,9 +124,9 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
   assert.deepEqual(Object.keys(document._docListeners), []);
 }
 
-// 2. Drag-and-drop merges files into the picker selection and announces once.
+// 2. Drag-and-drop merges files into the selection, announces once, previews.
 {
-  const zone = makeElement('div');
+  const zone = makeZone();
   const input = makeInput({ zone, existing: [makeFile('picked.jpg', 'image/jpeg')] });
   boot({ inputs: [input] });
 
@@ -126,11 +149,13 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
   assert.equal(input.files.length, 3);
   assert.equal(input.files[2].name, 'dropped-b.png');
   assert.equal(input.changes, 1); // photo-upload.js hears the same event the picker fires
+  assert.equal(zone._thumbs.hidden, false);
+  assert.equal(zone._thumbs.children.length, 3); // one preview card per staged photo
 }
 
 // 3. Text drags and empty (folder) drops are ignored, not staged.
 {
-  const zone = makeElement('div');
+  const zone = makeZone();
   const input = makeInput({ zone });
   boot({ inputs: [input] });
 
@@ -141,11 +166,13 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
 
   zone.dispatch('drop', dragEvent(['Files'], []));
   assert.equal(input.files.length, 0);
+  assert.equal(zone._thumbs.hidden, true);
 }
 
-// 4. Pasting an image stages it into the visible input; text pastes are untouched.
+// 4. Pasting an image stages it into the visible input; text pastes untouched.
 {
-  const input = makeInput({ zone: makeElement('div') });
+  const zone = makeZone();
+  const input = makeInput({ zone });
   const { document } = boot({ inputs: [input] });
 
   const text = pasteEvent([]);
@@ -161,16 +188,15 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
   document.dispatch('paste', shot);
   assert.equal(shot.defaultPrevented, true);
   assert.equal(input.files.length, 1);
-  assert.equal(input.changes, 1);
+  assert.equal(zone._thumbs.children.length, 1);
 }
 
 // 5. Only the input of an open dialog may receive a paste.
 {
   const closed = makeElement('dialog');
   closed.open = false;
-  const hiddenInput = makeInput({ zone: makeElement('div'), dialog: closed });
-  const openDialog = makeElement('dialog');
-  const openInput = makeInput({ zone: makeElement('div'), dialog: openDialog });
+  const hiddenInput = makeInput({ zone: makeZone(), dialog: closed });
+  const openInput = makeInput({ zone: makeZone(), dialog: makeElement('dialog') });
   const { document } = boot({ inputs: [hiddenInput, openInput] });
 
   const shot = pasteEvent([makeFile('image.png', 'image/png')]);
@@ -182,7 +208,7 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
 
 // 6. Without DataTransfer the module complains loudly instead of silently failing.
 {
-  const zone = makeElement('div');
+  const zone = makeZone();
   const input = makeInput({ zone });
   const { alerts } = boot({ inputs: [input], withDataTransfer: false });
 
@@ -194,7 +220,8 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
 
 // 7. File drops anywhere else are neutralised so the browser cannot navigate away.
 {
-  const input = makeInput({ zone: makeElement('div') });
+  const zone = makeZone();
+  const input = makeInput({ zone });
   const { document } = boot({ inputs: [input] });
 
   const over = dragEvent(['Files'], []);
@@ -211,4 +238,34 @@ function boot({ inputs = [], withDataTransfer = true } = {}) {
   assert.equal(textOver.defaultPrevented, false);
 }
 
-console.log('[PASS] Drop staging, merge semantics, paste targeting, closed-dialog exclusion, DataTransfer fallback and navigation guard. Real-browser acceptance remains open.');
+// 8. Clicking the zone (or its Browse button) opens the picker; the thumbnail
+//    strip never does, so removing a photo cannot reopen the file dialog.
+{
+  const zone = makeZone();
+  const input = makeInput({ zone, existing: [makeFile('picked.jpg', 'image/jpeg')] });
+  boot({ inputs: [input] });
+
+  zone.dispatch('click', { target: { closest: () => null } });
+  assert.equal(input.clicks, 1);
+
+  zone.dispatch('click', { target: { closest: (sel) => (sel === '[data-dropzone-thumbs]' ? zone._thumbs : null) } });
+  assert.equal(input.clicks, 1);
+}
+
+// 9. The remove button drops exactly that photo and re-renders the previews.
+{
+  const zone = makeZone();
+  const input = makeInput({ zone, existing: [makeFile('first.jpg', 'image/jpeg'), makeFile('second.jpg', 'image/jpeg')] });
+  boot({ inputs: [input] });
+  assert.equal(zone._thumbs.children.length, 2);
+
+  const firstCard = zone._thumbs.children[0];
+  const removeButton = firstCard.children[firstCard.children.length - 1]; // last child is the × button
+  removeButton.dispatch('click', { stopPropagation() {} });
+
+  assert.equal(input.files.length, 1);
+  assert.equal(input.files[0].name, 'second.jpg');
+  assert.equal(zone._thumbs.children.length, 1);
+}
+
+console.log('[PASS] Dropzone staging, merge semantics, previews and removal, paste targeting, closed-dialog exclusion, picker opening, DataTransfer fallback and navigation guard. Real-browser acceptance remains open.');
