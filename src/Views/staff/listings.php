@@ -281,12 +281,16 @@ $hasFilters = array_filter(
       </div>
     </details>
 
-    <fieldset class="b-lst-group" data-image-drop-zone>
+    <fieldset class="b-lst-group">
       <legend>Photos</legend>
-      <div class="b-lst-field b-lst-field--wide">
-        <label class="b-label" for="lst-photos">Listing photos <em>JPEG, PNG or WebP · at least one is required to publish</em></label>
-        <input id="lst-photos" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple class="b-input" data-image-drop>
-        <span class="b-drop-hint">Drag photos onto this box, or paste a screenshot with Ctrl+V / ⌘V. Photos can also be added or replaced later from the listing's edit page.</span>
+      <div class="b-dropzone" data-image-drop-zone>
+        <input id="lst-photos" type="file" name="branch_images[]" accept="image/jpeg,image/png,image/webp" multiple class="b-sr-file" data-image-drop>
+        <div class="b-dropzone__body">
+          <strong>Drag photos here</strong>
+          <span>or paste a screenshot with Ctrl+V / ⌘V · JPEG, PNG or WebP · at least one is required to publish</span>
+          <button type="button" class="b-btn b-btn--outline b-btn--sm" data-dropzone-browse>Choose files</button>
+        </div>
+        <ul class="b-dropzone__thumbs" data-dropzone-thumbs hidden></ul>
       </div>
     </fieldset>
 
