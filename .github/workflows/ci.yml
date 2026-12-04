@@ -98,6 +98,9 @@ jobs:
       - name: Web and Telegram surface adapter smoke checks
         run: node tests/surface_adapter_smoke.js
 
+      - name: Image drag-and-drop and paste staging smoke checks
+        run: node tests/image_drop_paste_smoke.js
+
       - name: Browser security headers and CSP nonce verification
         run: tests/security_headers.sh
 

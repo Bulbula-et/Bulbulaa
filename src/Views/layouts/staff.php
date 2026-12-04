@@ -139,6 +139,9 @@ if ($isAdmin) $navGroups['Administration'] = [
   <?php if ($activeNav === 'listings'): ?>
     <script src="<?= View::asset('js/modules/photo-upload.js') ?>" defer></script>
   <?php endif; ?>
+  <?php if (in_array($activeNav, ['listings', 'taxonomy'], true)): ?>
+    <script src="<?= View::asset('js/modules/image-drop-paste.js') ?>" defer></script>
+  <?php endif; ?>
   <?php if (in_array($activeNav, ['dashboard', 'analytics', 'campaigns'], true)): ?>
     <script src="<?= View::asset('vendor/chartjs/chart.umd.min.js') ?>" defer></script>
     <script src="<?= View::asset('js/staff-charts.js') ?>" defer></script>
